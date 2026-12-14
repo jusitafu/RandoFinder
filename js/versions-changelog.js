@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.45';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.46';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.46',
+      date: '14/12/2026',
+      builds: 'v296',
+      title: 'Clignotement lumineux des citernes DFCI',
+      details: 'Ajout d\'une animation radar clignotante rouge/ambre sur les pastilles des citernes DFCI pour les repérer instantanément sur la carte.'
+    },
     {
       version: 'α3.45',
       date: '14/12/2026',

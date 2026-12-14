@@ -12840,7 +12840,7 @@ Cliquer pour recadrer toute la feuille">
           className: 'dfci-cistern-pin',
           html: `
             <div style="position:relative; width:22px; height:22px;">
-              <div style="background:${pinBg}; color:#ffffff; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; border:2px solid #ffffff; box-shadow:0 2px 6px rgba(0,0,0,0.45);">🚒</div>
+              <div class="dfci-cistern-blink" style="background:${pinBg}; color:#ffffff; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; border:2px solid #ffffff; box-shadow:0 2px 6px rgba(0,0,0,0.45);">🚒</div>
               <div style="position:absolute; left:25px; top:0px; white-space:nowrap; background:rgba(255,255,255,0.72); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#0f172a; font-size:10.5px; font-weight:900; padding:1px 6px; border-radius:5px; border:1.5px solid ${badgeBorder}; box-shadow:0 2px 5px rgba(0,0,0,0.22); text-shadow:0 0 3px rgba(255,255,255,0.95); pointer-events:none;">
                 ${esc(displayCode)}
               </div>
