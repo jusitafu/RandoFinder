@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.49';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.50';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.50',
+      date: '14/12/2026',
+      builds: 'v300',
+      title: 'Flux électrique animé HT, antennes clignotantes & correctif Zones militaires',
+      details: 'Animation de déplacement continu du flux le long des lignes haute tension, pulsation violette sur les antennes relais et requête IGN BD TOPO CQL dédiée (Enceinte militaire / Ouvrage militaire) avec timeout Overpass court pour l\'affichage fiable des zones militaires.'
+    },
     {
       version: 'α3.49',
       date: '14/12/2026',

@@ -13194,18 +13194,15 @@ Cliquer pour recadrer toute la feuille">
       const baseLine = L.polyline(line.latlngs, {
         color: '#0f172a',
         weight: 4.5,
-        opacity: 0.9,
-        dashArray: '10, 10',
+        opacity: 0.88,
         lineCap: 'butt',
-        className: 'power-line-pulse',
         interactive: true
       });
       const yellowDash = L.polyline(line.latlngs, {
         color: '#facc15',
-        weight: 2.5,
+        weight: 2.8,
         opacity: 0.98,
         dashArray: '10, 10',
-        dashOffset: '10',
         lineCap: 'butt',
         className: 'power-line-pulse',
         interactive: true
@@ -13260,18 +13257,25 @@ Cliquer pour recadrer toute la feuille">
       'https://overpass.kumi.systems/api/interpreter'
     ];
     for (const url of mirrors) {
+      const localCtrl = new AbortController();
+      const timer = setTimeout(() => localCtrl.abort(), 8000);
+      const onParentAbort = () => localCtrl.abort();
+      if (signal) signal.addEventListener('abort', onParentAbort, { once: true });
       try {
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
           body: 'data=' + encodeURIComponent(query),
-          signal
+          signal: localCtrl.signal
         });
         if (!resp.ok) continue;
         const json = await resp.json();
         return Array.isArray(json?.elements) ? json.elements : [];
       } catch (err) {
-        if (err && err.name === 'AbortError') throw err;
+        if (signal && signal.aborted) throw err;
+      } finally {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', onParentAbort);
       }
     }
     return [];
@@ -13350,29 +13354,28 @@ Cliquer pour recadrer toute la feuille">
 
   async _fetchMilitaryIgnWfs(s, w, n, e, signal) {
     try {
-      const url = `https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:zone_d_activite_ou_d_interet&outputFormat=application/json&srsName=EPSG:4326&count=200&bbox=${w},${s},${e},${n},EPSG:4326`;
+      const cql = `nature%20IN%20(%27Enceinte%20militaire%27,%27Ouvrage%20militaire%27)%20AND%20BBOX(geometrie,${w},${s},${e},${n},%27EPSG:4326%27)`;
+      const url = `https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:zone_d_activite_ou_d_interet&outputFormat=application/json&srsName=EPSG:4326&count=200&cql_filter=${cql}`;
       const resp = await fetch(url, { signal });
       if (!resp.ok) return [];
       const data = await resp.json();
       const feats = Array.isArray(data?.features) ? data.features : [];
       const out = [];
-      const milRe = /camp militaire|terrain militaire|caserne|champ de tir|ouvrage militaire|zone militaire|base militaire|arsenal|fort militaire/i;
       feats.forEach(f => {
         const p = f?.properties || {};
         const nat = String(p.nature || '').trim();
         const natDet = String(p.nature_detaillee || '').trim();
-        if (!milRe.test(nat) && !milRe.test(natDet)) return;
-        const name = String(p.toponyme || nat || 'Zone militaire').trim();
+        const name = String(p.toponyme || natDet || nat || 'Zone militaire').trim();
         const geom = f.geometry;
         if (!geom || !geom.coordinates) return;
         if (geom.type === 'Polygon' && Array.isArray(geom.coordinates[0])) {
           const latlngs = geom.coordinates[0].map(c => [Number(c[1]), Number(c[0])]);
-          if (latlngs.length >= 3) out.push({ kind: 'polygon', latlngs, name, typeLabel: nat, source: 'IGN BD TOPO' });
+          if (latlngs.length >= 3) out.push({ kind: 'polygon', latlngs, name, typeLabel: natDet || nat, source: 'IGN BD TOPO' });
         } else if (geom.type === 'MultiPolygon') {
           geom.coordinates.forEach(poly => {
             if (Array.isArray(poly[0])) {
               const latlngs = poly[0].map(c => [Number(c[1]), Number(c[0])]);
-              if (latlngs.length >= 3) out.push({ kind: 'polygon', latlngs, name, typeLabel: nat, source: 'IGN BD TOPO' });
+              if (latlngs.length >= 3) out.push({ kind: 'polygon', latlngs, name, typeLabel: natDet || nat, source: 'IGN BD TOPO' });
             }
           });
         }
@@ -13591,7 +13594,7 @@ Cliquer pour recadrer toute la feuille">
           className: 'antenna-relay-pin',
           html: `
             <div style="position:relative; width:22px; height:22px;">
-              <div style="background:#7c3aed; color:#fff; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.4);">📡</div>
+              <div class="antenna-relay-blink" style="background:#7c3aed; color:#fff; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.4);">📡</div>
               <div style="position:absolute; left:25px; top:0px; white-space:nowrap; background:rgba(255,255,255,0.72); backdrop-filter:blur(2px); color:#0f172a; font-size:10px; font-weight:800; padding:1px 6px; border-radius:5px; border:1.5px solid #7c3aed; box-shadow:0 2px 5px rgba(0,0,0,0.2); pointer-events:none;">${esc(it.label.slice(0, 24))}</div>
             </div>
           `,

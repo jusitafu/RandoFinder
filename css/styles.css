@@ -1851,20 +1851,19 @@ body.show-wpt-coords .wpt-badge-coords,
   animation: dfci-cistern-blink 1.2s ease-in-out infinite !important;
 }
 
-/* Animation clignotante Lignes Haute Tension */
+/* Animation flux électrique Lignes Haute Tension */
 @keyframes power-line-blink {
-  0%, 100% {
-    opacity: 1;
-    filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.95));
+  from {
+    stroke-dashoffset: 0;
   }
-  50% {
-    opacity: 0.28;
-    filter: drop-shadow(0 0 1px rgba(250, 204, 21, 0.15));
+  to {
+    stroke-dashoffset: -20;
   }
 }
 
 .power-line-pulse {
-  animation: power-line-blink 1.15s ease-in-out infinite !important;
+  animation: power-line-blink 0.65s linear infinite !important;
+  filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.85));
 }
 
 @keyframes power-badge-blink {
@@ -1880,6 +1879,24 @@ body.show-wpt-coords .wpt-badge-coords,
 
 .power-badge-pulse {
   animation: power-badge-blink 1.15s ease-in-out infinite !important;
+}
+
+/* Animation clignotante Antennes Relais */
+@keyframes antenna-relay-blink {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.9), 0 2px 6px rgba(0, 0, 0, 0.4);
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    box-shadow: 0 0 0 11px rgba(124, 58, 237, 0), 0 0 12px 3px rgba(167, 139, 250, 0.85);
+    transform: scale(1.16);
+    filter: brightness(1.22);
+  }
+}
+
+.antenna-relay-blink {
+  animation: antenna-relay-blink 1.2s ease-in-out infinite !important;
 }
 
 
