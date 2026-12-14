@@ -4182,6 +4182,8 @@ class AppController {
       const showWaypoints = showWaypointsEl ? !!showWaypointsEl.checked : true;
       const showAnnotationsEl = document.getElementById('map-area-opt-annotations');
       const showAnnotations = showAnnotationsEl ? !!showAnnotationsEl.checked : true;
+      const showClubLogoEl = document.getElementById('map-area-opt-club-logo');
+      const showClubLogo = showClubLogoEl ? !!showClubLogoEl.checked : true;
       const areaAnnotations = (window.MapManagerInstance && typeof window.MapManagerInstance.getPrintableAnnotations === 'function')
         ? window.MapManagerInstance.getPrintableAnnotations()
         : [];
@@ -4215,6 +4217,7 @@ class AppController {
         waypoints: areaWaypoints,
         showAnnotations: showAnnotations,
         annotations: areaAnnotations,
+        showClubLogo: showClubLogo,
         hike: hikeForTrack,
         tracks: tracksForExport,
         bearings: (window.MapManagerInstance && window.MapManagerInstance.bearingMeasurements) ? window.MapManagerInstance.bearingMeasurements : []
@@ -7528,6 +7531,8 @@ class AppController {
       const showWaypoints = showWaypointsEl ? !!showWaypointsEl.checked : true;
       const showAnnotationsEl = document.getElementById('map-area-opt-annotations');
       const showAnnotations = showAnnotationsEl ? !!showAnnotationsEl.checked : true;
+      const showClubLogoEl = document.getElementById('map-area-opt-club-logo');
+      const showClubLogo = showClubLogoEl ? !!showClubLogoEl.checked : true;
       const areaAnnotations = (window.MapManagerInstance && typeof window.MapManagerInstance.getPrintableAnnotations === 'function')
         ? window.MapManagerInstance.getPrintableAnnotations()
         : [];
@@ -7561,6 +7566,7 @@ class AppController {
         waypoints: areaWaypoints,
         showAnnotations: showAnnotations,
         annotations: areaAnnotations,
+        showClubLogo: showClubLogo,
         hike: hikeForTrack,
         tracks: tracksForExport,
         bearings: (window.MapManagerInstance && window.MapManagerInstance.bearingMeasurements) ? window.MapManagerInstance.bearingMeasurements : []
@@ -10874,6 +10880,8 @@ class AppController {
       const showWaypoints = showWaypointsEl ? !!showWaypointsEl.checked : true;
       const showAnnotationsEl = document.getElementById('map-area-opt-annotations');
       const showAnnotations = showAnnotationsEl ? !!showAnnotationsEl.checked : true;
+      const showClubLogoEl = document.getElementById('map-area-opt-club-logo');
+      const showClubLogo = showClubLogoEl ? !!showClubLogoEl.checked : true;
       const areaAnnotations = (window.MapManagerInstance && typeof window.MapManagerInstance.getPrintableAnnotations === 'function')
         ? window.MapManagerInstance.getPrintableAnnotations()
         : [];
@@ -10907,6 +10915,7 @@ class AppController {
         waypoints: areaWaypoints,
         showAnnotations: showAnnotations,
         annotations: areaAnnotations,
+        showClubLogo: showClubLogo,
         hike: hikeForTrack,
         tracks: tracksForExport,
         bearings: (window.MapManagerInstance && window.MapManagerInstance.bearingMeasurements) ? window.MapManagerInstance.bearingMeasurements : []
@@ -11102,6 +11111,8 @@ class AppController {
     const showWaypoints = showWaypointsEl ? !!showWaypointsEl.checked : true;
     const showAnnotationsEl = document.getElementById('opt-pdf-annotations');
     const showAnnotations = showAnnotationsEl ? !!showAnnotationsEl.checked : true;
+    const showClubLogoEl = document.getElementById('opt-pdf-club-logo');
+    const showClubLogo = showClubLogoEl ? !!showClubLogoEl.checked : true;
     const pdfAnnotations = (window.MapManagerInstance && typeof window.MapManagerInstance.getPrintableAnnotations === 'function')
       ? window.MapManagerInstance.getPrintableAnnotations()
       : [];
@@ -11151,6 +11162,7 @@ class AppController {
           showWaypoints: showWaypoints,
           showAnnotations: showAnnotations,
           annotations: pdfAnnotations,
+          showClubLogo: showClubLogo,
           trackFraming: trackFraming,
           corridorRadiusM: corridorRadiusM
         });

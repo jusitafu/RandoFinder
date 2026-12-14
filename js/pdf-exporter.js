@@ -14,6 +14,20 @@ class PDFExporter {
   }
 
   /**
+   * Dessine le logo du club dans le bandeau PDF si l'option showClubLogo est activée.
+   */
+  static _drawClubLogoIfEnabled(doc, options, x, y, maxW, maxH) {
+    if (options && options.showClubLogo === false) return;
+    try {
+      const logoImg = document.getElementById('app-logo-white') || document.getElementById('app-logo');
+      if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+        const asp = logoImg.naturalWidth / logoImg.naturalHeight;
+        doc.addImage(logoImg, 'PNG', x, y, Math.min(maxH * asp, maxW), maxH);
+      }
+    } catch (e) {}
+  }
+
+  /**
    * Extrait l'ensemble des points {lat, lon} d'une fiche rando ou d'une collection multi-traces.
    */
   static _extractTrackPoints(source) {
@@ -878,14 +892,7 @@ class PDFExporter {
         doc.setFillColor(15, 23, 42);
         doc.rect(xStart, 8, cw, bH, 'F');
 
-        try {
-          const logoImg = document.getElementById('app-logo-white') || document.getElementById('app-logo');
-          if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-            const asp = logoImg.naturalWidth / logoImg.naturalHeight;
-            const lh = bH - 2.5;
-            doc.addImage(logoImg, 'PNG', xStart + 2.5, 9.25, Math.min(lh * asp, 38), lh);
-          }
-        } catch (e) {}
+        this._drawClubLogoIfEnabled(doc, options, xStart + 2.5, 9.25, 38, bH - 2.5);
 
         doc.setTextColor(255, 255, 255);
         doc.setFont('helvetica', 'bold');
@@ -922,13 +929,7 @@ class PDFExporter {
 
       doc.setFillColor(15, 23, 42);
       doc.rect(m, y, cw, 16, 'F');
-      try {
-        const logoImg = document.getElementById('app-logo-white') || document.getElementById('app-logo');
-        if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-          const asp = logoImg.naturalWidth / logoImg.naturalHeight;
-          doc.addImage(logoImg, 'PNG', m + 3, y + 2.5, Math.min(11 * asp, 50), 11);
-        }
-      } catch (e) {}
+      this._drawClubLogoIfEnabled(doc, options, m + 3, y + 2.5, 50, 11);
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
@@ -1199,14 +1200,7 @@ class PDFExporter {
         doc.setFillColor(15, 23, 42);
         doc.rect(xStart, 8, cw, bH, 'F');
 
-        try {
-          const logoImg = document.getElementById('app-logo-white') || document.getElementById('app-logo');
-          if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-            const asp = logoImg.naturalWidth / logoImg.naturalHeight;
-            const lh = bH - 2.5;
-            doc.addImage(logoImg, 'PNG', xStart + 2.5, 9.25, Math.min(lh * asp, 38), lh);
-          }
-        } catch (e) {}
+        this._drawClubLogoIfEnabled(doc, options, xStart + 2.5, 9.25, 38, bH - 2.5);
 
         doc.setTextColor(255, 255, 255);
         doc.setFont('helvetica', 'bold');
@@ -1335,15 +1329,7 @@ static async exportFichePDF(hike, options = {}) {
       doc.rect(margin, currentY, contentWidth, bannerH, 'F');
 
       // Club Logo or Text
-      try {
-        const logoImg = document.getElementById('app-logo-white') || document.getElementById('app-logo');
-        if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-          const logoAspect = logoImg.naturalWidth / logoImg.naturalHeight;
-          const logoH = bannerH - 4;
-          const logoW = logoH * logoAspect;
-          doc.addImage(logoImg, 'PNG', margin + 3, currentY + 2, Math.min(logoW, 60), logoH);
-        }
-      } catch (e) {}
+      this._drawClubLogoIfEnabled(doc, options, margin + 3, currentY + 2, 60, bannerH - 4);
 
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
@@ -2046,15 +2032,7 @@ static async exportFichePDF(hike, options = {}) {
     doc.rect(marginX, currentY, contentWidth, bannerH, 'F');
 
     // Logo
-    try {
-      const logoImg = document.getElementById('app-logo-white') || document.getElementById('app-logo');
-      if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-        const logoAspect = logoImg.naturalWidth / logoImg.naturalHeight;
-        const logoH = bannerH - 3.5;
-        const logoW = logoH * logoAspect;
-        doc.addImage(logoImg, 'PNG', marginX + 3, currentY + 1.75, Math.min(logoW, 55), logoH);
-      }
-    } catch (e) {}
+    this._drawClubLogoIfEnabled(doc, options, marginX + 3, currentY + 1.75, 55, bannerH - 3.5);
 
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');

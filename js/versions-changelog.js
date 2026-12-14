@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.38';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.39';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.39',
+      date: '14/12/2026',
+      builds: 'v289',
+      title: 'Option « Imprimer le logo du club » dans les deux modules d\'impression',
+      details: 'Ajout d\'une case à cocher « 🏷️ Imprimer le logo du club (Les Randonneurs Sanaryens) » (cochée par défaut) dans les fenêtres « Imprimer une zone » et « Fiche Randonnée » pour choisir d\'inclure ou non le logo du club dans le bandeau PDF.'
+    },
     {
       version: 'α3.38',
       date: '14/12/2026',
