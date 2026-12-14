@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.47';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.48';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.48',
+      date: '14/12/2026',
+      builds: 'v298',
+      title: 'Clignotement lumineux des lignes haute tension',
+      details: 'Ajout d\'une animation clignotante jaune/noir sur les tracés et les pastilles de tension (⚡ 400 kV, etc.) de la couche Lignes Haute Tension.'
+    },
     {
       version: 'α3.47',
       date: '14/12/2026',

@@ -13061,6 +13061,7 @@ Cliquer pour recadrer toute la feuille">
         opacity: 0.9,
         dashArray: '10, 10',
         lineCap: 'butt',
+        className: 'power-line-pulse',
         interactive: true
       });
       const yellowDash = L.polyline(line.latlngs, {
@@ -13070,6 +13071,7 @@ Cliquer pour recadrer toute la feuille">
         dashArray: '10, 10',
         dashOffset: '10',
         lineCap: 'butt',
+        className: 'power-line-pulse',
         interactive: true
       });
 
@@ -13092,7 +13094,7 @@ Cliquer pour recadrer toute la feuille">
           interactive: true,
           icon: L.divIcon({
             className: 'power-line-badge',
-            html: `<div style="transform:translate(-50%,-50%); white-space:nowrap; background:rgba(255,255,255,0.78); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#0f172a; font-size:10px; font-weight:900; padding:1px 6px; border-radius:5px; border:1.5px solid #0f172a; box-shadow:0 2px 5px rgba(0,0,0,0.28); display:inline-flex; align-items:center; gap:3px;"><span style="color:#eab308; text-shadow:0 0 1px #0f172a;">⚡</span><span>${esc(line.voltage)}</span></div>`,
+            html: `<div class="power-badge-pulse" style="transform:translate(-50%,-50%); white-space:nowrap; background:rgba(255,255,255,0.78); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#0f172a; font-size:10px; font-weight:900; padding:1px 6px; border-radius:5px; border:1.5px solid #0f172a; box-shadow:0 2px 5px rgba(0,0,0,0.28); display:inline-flex; align-items:center; gap:3px;"><span style="color:#eab308; text-shadow:0 0 1px #0f172a;">⚡</span><span>${esc(line.voltage)}</span></div>`,
             iconSize: [0, 0],
             iconAnchor: [0, 0]
           })
