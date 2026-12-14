@@ -52,16 +52,16 @@ class FfrRoadmapManager {
     this.refSpeed = 3.2; // km/h (repli si mode fixe)
     this.useSlopeSpeedModel = true; // Profil de vitesses mesurées selon la pente (5 GPX réels)
     this.slopeSpeedProfile = [
-      { label: '+0 % à +5 %',   min: 0,    max: 5,    speed: 3.83 },
-      { label: '+5 % à +10 %',  min: 5,    max: 10,   speed: 3.93 },
-      { label: '+10 % à +15 %', min: 10,   max: 15,   speed: 3.51 },
-      { label: '+15 % à +20 %', min: 15,   max: 20,   speed: 3.03 },
-      { label: '> +20 %',       min: 20,   max: 999,  speed: 2.40 },
-      { label: '0 % à -5 %',    min: -5,   max: 0,    speed: 4.03 },
-      { label: '-5 % à -10 %',  min: -10,  max: -5,   speed: 4.06 },
-      { label: '-10 % à -15 %', min: -15,  max: -10,  speed: 3.70 },
-      { label: '-15 % à -20 %', min: -20,  max: -15,  speed: 3.20 },
-      { label: '< -20 %',       min: -999, max: -20,  speed: 2.59 }
+      { label: '+0 % à +5 %',   min: 0,    max: 5,    speed: 3.8 },
+      { label: '+5 % à +10 %',  min: 5,    max: 10,   speed: 3.9 },
+      { label: '+10 % à +15 %', min: 10,   max: 15,   speed: 3.5 },
+      { label: '+15 % à +20 %', min: 15,   max: 20,   speed: 3.0 },
+      { label: '> +20 %',       min: 20,   max: 999,  speed: 2.4 },
+      { label: '0 % à -5 %',    min: -5,   max: 0,    speed: 4.0 },
+      { label: '-5 % à -10 %',  min: -10,  max: -5,   speed: 4.1 },
+      { label: '-10 % à -15 %', min: -15,  max: -10,  speed: 3.7 },
+      { label: '-15 % à -20 %', min: -20,  max: -15,  speed: 3.2 },
+      { label: '< -20 %',       min: -999, max: -20,  speed: 2.6 }
     ];
     this.animatorName = "";
     this.hikeName = "";
@@ -1042,7 +1042,7 @@ class FfrRoadmapManager {
             <span class="text-slate-500 text-[10px]">km/h</span>
           </div>
 
-          <button id="btn-ffr-slope-speeds" type="button" class="px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer border ${this.useSlopeSpeedModel ? 'bg-emerald-600/90 hover:bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'}" title="Appliquer vos vitesses moyennes selon la pente (0-5%: 3.83 | 5-10%: 3.93 | 10-15%: 3.51 | 15-20%: 3.03 | >20%: 2.40 ; descente 0/-5%: 4.03 | -5/-10%: 4.06 | -10/-15%: 3.70 | -15/-20%: 3.20 | <-20%: 2.59 km/h)">
+          <button id="btn-ffr-slope-speeds" type="button" class="px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer border ${this.useSlopeSpeedModel ? 'bg-emerald-600/90 hover:bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'}" title="Appliquer vos vitesses moyennes selon la pente (0-5%: 3.8 | 5-10%: 3.9 | 10-15%: 3.5 | 15-20%: 3.0 | >20%: 2.4 ; descente 0/-5%: 4.0 | -5/-10%: 4.1 | -10/-15%: 3.7 | -15/-20%: 3.2 | <-20%: 2.6 km/h)">
             <span>📊</span> <span>Vitesses pente</span>
           </button>
 
@@ -1249,7 +1249,7 @@ class FfrRoadmapManager {
         } else if (row.isBadge) {
           cellContent = p.azimuth !== '-' ? `<span class="px-2 py-0.5 rounded bg-sky-950 border border-sky-700/80 text-sky-300 font-mono font-black text-[11px]">🧭 ${p.azimuth}°</span>` : '<span class="text-slate-600 font-mono">-</span>';
         } else if (row.isEditableSpeed) {
-          cellContent = isStart ? '<span class="text-slate-600">-</span>' : `<input type="number" step="0.1" min="1" max="10" class="ffr-input-cell ffr-edit-speed bg-slate-900/90 text-amber-300 font-bold text-[11px] px-1.5 py-0.5 rounded border border-slate-700/80 w-16 text-center focus:border-amber-400 focus:outline-none" data-idx="${cIdx}" value="${p.vitesse}" />`;
+          cellContent = isStart ? '<span class="text-slate-600">-</span>' : `<input type="number" step="0.1" min="1" max="10" class="ffr-input-cell ffr-edit-speed bg-slate-900/90 text-amber-300 font-bold text-[11px] px-1.5 py-0.5 rounded border border-slate-700/80 w-16 text-center focus:border-amber-400 focus:outline-none" data-idx="${cIdx}" value="${Number(p.vitesse).toFixed(1)}" />`;
         } else if (row.isEditablePause) {
           cellContent = `<input type="number" step="5" min="0" max="180" class="ffr-input-cell ffr-edit-pause bg-amber-950/40 text-amber-300 font-bold text-[11px] px-1.5 py-0.5 rounded border border-amber-600/60 w-16 text-center focus:border-amber-400 focus:outline-none shadow-xs" data-idx="${cIdx}" value="${p.pause || 0}" title="Durée de la pause à cette étape (en minutes)" />`;
         } else if (row.formatDenivele) {
@@ -1729,7 +1729,7 @@ class FfrRoadmapManager {
           <td style="text-align:center; font-family:monospace;">${p.azimuth !== '-' ? p.azimuth + '°' : '-'}</td>
           <td style="text-align:center;">${p.altitude} m</td>
           <td style="text-align:center;">${p.num === 0 ? '-' : p.distTroncon + ' km'}</td>
-          <td style="text-align:center;">${p.num === 0 ? '-' : p.vitesse + ' km/h'}</td>
+          <td style="text-align:center;">${p.num === 0 ? '-' : Number(p.vitesse).toFixed(1) + ' km/h'}</td>
           <td style="text-align:center; font-weight:bold;">${p.tempsTronconMin} mn</td>
           <td style="text-align:center; font-family:monospace; font-weight:bold; background:#f0fdf4;">${p.heureArrivee}</td>
           <td style="text-align:center; font-weight:bold; color:#d97706; background:#fffbeb;">${p.pause > 0 ? p.pause + ' mn' : '-'}</td>

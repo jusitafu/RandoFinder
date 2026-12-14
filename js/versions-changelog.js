@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.42';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.43';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.43',
+      date: '14/12/2026',
+      builds: 'v293',
+      title: 'Arrondi des vitesses moyennes FFR à 1 décimale',
+      details: 'Arrondi à 1 chiffre après la virgule du profil des vitesses moyennes selon la pente (montée 3,8 / 3,9 / 3,5 / 3,0 / 2,4 km/h ; descente 4,0 / 4,1 / 3,7 / 3,2 / 2,6 km/h) et de leur affichage dans le Tableau de Marche et sa Fiche Topo.'
+    },
     {
       version: 'α3.42',
       date: '14/12/2026',
