@@ -367,6 +367,25 @@ class MapManager {
     this._powerAbortController = null;
     this._powerLastFetchKey = null;
 
+    // Surcouches Zones militaires, Eau potable & Antennes relais
+    this.militaryLayer = null;
+    this._militaryCache = new Map();
+    this._militaryFetchTimeout = null;
+    this._militaryAbortController = null;
+    this._militaryLastFetchKey = null;
+
+    this.drinkingWaterLayer = null;
+    this._waterCache = new Map();
+    this._waterFetchTimeout = null;
+    this._waterAbortController = null;
+    this._waterLastFetchKey = null;
+
+    this.antennasLayer = null;
+    this._antennasCache = new Map();
+    this._antennasFetchTimeout = null;
+    this._antennasAbortController = null;
+    this._antennasLastFetchKey = null;
+
     this.currentBaseLayer = 'igntop25';
 
     this._currentIgnAttribution = '&copy; IGN France - Carte TOPO 25 (SCAN 25® • <span id="ign-paper-date-badge" class="font-bold text-slate-700 hover:text-sky-600 cursor-pointer" onclick="window.MapManagerInstance && window.MapManagerInstance.togglePaperSheetBounds()" title="Feuille IGN : TOULON (087_088) • Édition papier : 2020 • Cliquer pour afficher/masquer les limites papier">Édition papier : 2020</span>)';
@@ -812,6 +831,15 @@ class MapManager {
     this.powerLinesLayer = L.layerGroup();
     this.powerLinesLayer.getAttribution = () => '&copy; IGN BD TOPO / RTE / OpenStreetMap (Haute Tension)';
 
+    this.militaryLayer = L.layerGroup();
+    this.militaryLayer.getAttribution = () => '&copy; OpenStreetMap / IGN BD TOPO (Zones militaires)';
+
+    this.drinkingWaterLayer = L.layerGroup();
+    this.drinkingWaterLayer.getAttribution = () => '&copy; OpenStreetMap (Eau potable & Sources)';
+
+    this.antennasLayer = L.layerGroup();
+    this.antennasLayer.getAttribution = () => '&copy; OpenStreetMap (Antennes relais)';
+
     const overlayLayers = {
 
       "🌐 Carroyage UTM (Grille kilométrique)": this.utmGridLayer,
@@ -821,6 +849,12 @@ class MapManager {
       "🚒 Citernes DFCI (N°)": this.dfciLayer,
 
       "⚡ Lignes Haute Tension": this.powerLinesLayer,
+
+      "⛔ Zones militaires": this.militaryLayer,
+
+      "💧 Eau potable & Sources": this.drinkingWaterLayer,
+
+      "📡 Antennes relais (Mobile)": this.antennasLayer,
 
       "🗺️ Limites feuille papier (TOP 25)": this.paperSheetLayer
 
@@ -871,6 +905,18 @@ class MapManager {
     if (localStorage.getItem('rf_show_power_lines') === 'true') {
       this.powerLinesLayer.addTo(this.map);
       this.schedulePowerLinesUpdate(true);
+    }
+    if (localStorage.getItem('rf_show_military_zones') === 'true') {
+      this.militaryLayer.addTo(this.map);
+      this.scheduleMilitaryUpdate(true);
+    }
+    if (localStorage.getItem('rf_show_drinking_water') === 'true') {
+      this.drinkingWaterLayer.addTo(this.map);
+      this.scheduleDrinkingWaterUpdate(true);
+    }
+    if (localStorage.getItem('rf_show_antennas') === 'true') {
+      this.antennasLayer.addTo(this.map);
+      this.scheduleAntennasUpdate(true);
     }
 
 
@@ -1162,6 +1208,15 @@ class MapManager {
       if (this.map.hasLayer(this.powerLinesLayer)) {
         this.schedulePowerLinesUpdate();
       }
+      if (this.map.hasLayer(this.militaryLayer)) {
+        this.scheduleMilitaryUpdate();
+      }
+      if (this.map.hasLayer(this.drinkingWaterLayer)) {
+        this.scheduleDrinkingWaterUpdate();
+      }
+      if (this.map.hasLayer(this.antennasLayer)) {
+        this.scheduleAntennasUpdate();
+      }
 
       this.updateMapHud();
 
@@ -1191,8 +1246,35 @@ class MapManager {
       if (this.map.hasLayer(this.powerLinesLayer)) {
         this.schedulePowerLinesUpdate();
       }
+      if (this.map.hasLayer(this.militaryLayer)) {
+        this.scheduleMilitaryUpdate();
+      }
+      if (this.map.hasLayer(this.drinkingWaterLayer)) {
+        this.scheduleDrinkingWaterUpdate();
+      }
+      if (this.map.hasLayer(this.antennasLayer)) {
+        this.scheduleAntennasUpdate();
+      }
       if (this.map.hasLayer(this.powerLinesLayer)) {
         this.schedulePowerLinesUpdate();
+      }
+      if (this.map.hasLayer(this.militaryLayer)) {
+        this.scheduleMilitaryUpdate();
+      }
+      if (this.map.hasLayer(this.drinkingWaterLayer)) {
+        this.scheduleDrinkingWaterUpdate();
+      }
+      if (this.map.hasLayer(this.antennasLayer)) {
+        this.scheduleAntennasUpdate();
+      }
+      if (this.map.hasLayer(this.militaryLayer)) {
+        this.scheduleMilitaryUpdate();
+      }
+      if (this.map.hasLayer(this.drinkingWaterLayer)) {
+        this.scheduleDrinkingWaterUpdate();
+      }
+      if (this.map.hasLayer(this.antennasLayer)) {
+        this.scheduleAntennasUpdate();
       }
 
     });
@@ -1220,6 +1302,15 @@ class MapManager {
       }
       if (this.map.hasLayer(this.powerLinesLayer)) {
         this.schedulePowerLinesUpdate();
+      }
+      if (this.map.hasLayer(this.militaryLayer)) {
+        this.scheduleMilitaryUpdate();
+      }
+      if (this.map.hasLayer(this.drinkingWaterLayer)) {
+        this.scheduleDrinkingWaterUpdate();
+      }
+      if (this.map.hasLayer(this.antennasLayer)) {
+        this.scheduleAntennasUpdate();
       }
 
       this.updateMapHud();
@@ -1288,6 +1379,24 @@ class MapManager {
         this.schedulePowerLinesUpdate(true);
         this.syncAttribution();
 
+      } else if (e.layer === this.militaryLayer) {
+
+        localStorage.setItem('rf_show_military_zones', 'true');
+        this.scheduleMilitaryUpdate(true);
+        this.syncAttribution();
+
+      } else if (e.layer === this.drinkingWaterLayer) {
+
+        localStorage.setItem('rf_show_drinking_water', 'true');
+        this.scheduleDrinkingWaterUpdate(true);
+        this.syncAttribution();
+
+      } else if (e.layer === this.antennasLayer) {
+
+        localStorage.setItem('rf_show_antennas', 'true');
+        this.scheduleAntennasUpdate(true);
+        this.syncAttribution();
+
       }
 
     });
@@ -1338,6 +1447,33 @@ class MapManager {
           try { this._powerAbortController.abort(); } catch (_) {}
         }
         this.powerLinesLayer.clearLayers();
+        this.syncAttribution();
+
+      } else if (e.layer === this.militaryLayer) {
+
+        localStorage.setItem('rf_show_military_zones', 'false');
+        if (this._militaryAbortController) {
+          try { this._militaryAbortController.abort(); } catch (_) {}
+        }
+        this.militaryLayer.clearLayers();
+        this.syncAttribution();
+
+      } else if (e.layer === this.drinkingWaterLayer) {
+
+        localStorage.setItem('rf_show_drinking_water', 'false');
+        if (this._waterAbortController) {
+          try { this._waterAbortController.abort(); } catch (_) {}
+        }
+        this.drinkingWaterLayer.clearLayers();
+        this.syncAttribution();
+
+      } else if (e.layer === this.antennasLayer) {
+
+        localStorage.setItem('rf_show_antennas', 'false');
+        if (this._antennasAbortController) {
+          try { this._antennasAbortController.abort(); } catch (_) {}
+        }
+        this.antennasLayer.clearLayers();
         this.syncAttribution();
 
       }
@@ -13102,6 +13238,380 @@ Cliquer pour recadrer toute la feuille">
         badge.bindPopup(popupHtml);
         this.powerLinesLayer.addLayer(badge);
       }
+    });
+  }
+
+  // =========================================================================
+  // HELPERS PARTAGÉS OVERPASS & EMPRISE
+  // =========================================================================
+
+  _getPaddedBboxKey(padRatio = 0.15) {
+    const bounds = this.map.getBounds().pad(padRatio);
+    const s = Number(bounds.getSouth().toFixed(3));
+    const w = Number(bounds.getWest().toFixed(3));
+    const n = Number(bounds.getNorth().toFixed(3));
+    const e = Number(bounds.getEast().toFixed(3));
+    return { s, w, n, e, cacheKey: `${s},${w},${n},${e}` };
+  }
+
+  async _queryOverpassElements(query, signal) {
+    const mirrors = [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter'
+    ];
+    for (const url of mirrors) {
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: 'data=' + encodeURIComponent(query),
+          signal
+        });
+        if (!resp.ok) continue;
+        const json = await resp.json();
+        return Array.isArray(json?.elements) ? json.elements : [];
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw err;
+      }
+    }
+    return [];
+  }
+
+  // =========================================================================
+  // COUCHE ZONES MILITAIRES (OPENSTREETMAP + IGN BD TOPO)
+  // =========================================================================
+
+  scheduleMilitaryUpdate(immediate = false) {
+    if (this._militaryFetchTimeout) clearTimeout(this._militaryFetchTimeout);
+    this._militaryFetchTimeout = setTimeout(() => {
+      this.refreshMilitaryLayer(immediate);
+    }, immediate ? 80 : 450);
+  }
+
+  async refreshMilitaryLayer(force = false) {
+    if (!this.map || !this.militaryLayer || !this.map.hasLayer(this.militaryLayer)) return;
+    if (this.map.getZoom() < 11) {
+      this.militaryLayer.clearLayers();
+      this._militaryLastFetchKey = null;
+      if (force && window.App?.showToast) window.App.showToast('⛔ Zoomez (niveau 11+) pour afficher les zones militaires.', 'info');
+      return;
+    }
+    const { s, w, n, e, cacheKey } = this._getPaddedBboxKey(0.15);
+    if (!force && this._militaryLastFetchKey === cacheKey) return;
+    if (this._militaryCache.has(cacheKey)) {
+      this._militaryLastFetchKey = cacheKey;
+      this._renderMilitaryZones(this._militaryCache.get(cacheKey));
+      return;
+    }
+    if (this._militaryAbortController) { try { this._militaryAbortController.abort(); } catch (_) {} }
+    this._militaryAbortController = new AbortController();
+    const signal = this._militaryAbortController.signal;
+
+    try {
+      const osmQ = `[out:json][timeout:18];(way["landuse"="military"](${s},${w},${n},${e});relation["landuse"="military"](${s},${w},${n},${e});way["military"](${s},${w},${n},${e}););out geom;`;
+      const [osmEls, ignZones] = await Promise.all([
+        this._queryOverpassElements(osmQ, signal),
+        this._fetchMilitaryIgnWfs(s, w, n, e, signal)
+      ]);
+      if (signal.aborted || !this.map.hasLayer(this.militaryLayer)) return;
+
+      const zones = [];
+      osmEls.forEach(el => {
+        const t = el.tags || {};
+        const name = String(t.name || t.military || 'Zone militaire').trim();
+        const typeLabel = String(t.military || 'Terrain militaire').trim();
+        if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 3) {
+          const latlngs = el.geometry.map(pt => [Number(pt.lat), Number(pt.lon)]).filter(pt => Number.isFinite(pt[0]) && Number.isFinite(pt[1]));
+          if (latlngs.length >= 3) zones.push({ kind: 'polygon', latlngs, name, typeLabel, source: 'OpenStreetMap' });
+        } else if (el.type === 'relation' && Array.isArray(el.members)) {
+          el.members.forEach(m => {
+            if (m.role === 'outer' && Array.isArray(m.geometry) && m.geometry.length >= 3) {
+              const latlngs = m.geometry.map(pt => [Number(pt.lat), Number(pt.lon)]).filter(pt => Number.isFinite(pt[0]) && Number.isFinite(pt[1]));
+              if (latlngs.length >= 3) zones.push({ kind: 'polygon', latlngs, name, typeLabel, source: 'OpenStreetMap' });
+            }
+          });
+        }
+      });
+      ignZones.forEach(z => zones.push(z));
+
+      this._militaryCache.set(cacheKey, zones);
+      if (this._militaryCache.size > 20) this._militaryCache.delete(this._militaryCache.keys().next().value);
+      this._militaryLastFetchKey = cacheKey;
+      this._renderMilitaryZones(zones);
+
+      if (force && window.App?.showToast) {
+        window.App.showToast(zones.length > 0 ? `⛔ ${zones.length} zone(s) militaire(s) affichée(s).` : '⛔ Aucune zone militaire répertoriée ici.', 'info');
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      console.warn('Erreur chargement zones militaires:', err);
+    }
+  }
+
+  async _fetchMilitaryIgnWfs(s, w, n, e, signal) {
+    try {
+      const url = `https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:zone_d_activite_ou_d_interet&outputFormat=application/json&srsName=EPSG:4326&count=200&bbox=${w},${s},${e},${n},EPSG:4326`;
+      const resp = await fetch(url, { signal });
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      const feats = Array.isArray(data?.features) ? data.features : [];
+      const out = [];
+      const milRe = /camp militaire|terrain militaire|caserne|champ de tir|ouvrage militaire|zone militaire|base militaire|arsenal|fort militaire/i;
+      feats.forEach(f => {
+        const p = f?.properties || {};
+        const nat = String(p.nature || '').trim();
+        const natDet = String(p.nature_detaillee || '').trim();
+        if (!milRe.test(nat) && !milRe.test(natDet)) return;
+        const name = String(p.toponyme || nat || 'Zone militaire').trim();
+        const geom = f.geometry;
+        if (!geom || !geom.coordinates) return;
+        if (geom.type === 'Polygon' && Array.isArray(geom.coordinates[0])) {
+          const latlngs = geom.coordinates[0].map(c => [Number(c[1]), Number(c[0])]);
+          if (latlngs.length >= 3) out.push({ kind: 'polygon', latlngs, name, typeLabel: nat, source: 'IGN BD TOPO' });
+        } else if (geom.type === 'MultiPolygon') {
+          geom.coordinates.forEach(poly => {
+            if (Array.isArray(poly[0])) {
+              const latlngs = poly[0].map(c => [Number(c[1]), Number(c[0])]);
+              if (latlngs.length >= 3) out.push({ kind: 'polygon', latlngs, name, typeLabel: nat, source: 'IGN BD TOPO' });
+            }
+          });
+        }
+      });
+      return out;
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      return [];
+    }
+  }
+
+  _renderMilitaryZones(zones) {
+    if (!this.militaryLayer) return;
+    this.militaryLayer.clearLayers();
+    const esc = (str) => String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    (zones || []).forEach(z => {
+      if (z.kind !== 'polygon' || !z.latlngs || z.latlngs.length < 3) return;
+      const poly = L.polygon(z.latlngs, {
+        color: '#dc2626',
+        weight: 2.5,
+        dashArray: '8, 6',
+        fillColor: '#dc2626',
+        fillOpacity: 0.22
+      });
+      const popupHtml = `
+        <div style="font-family:sans-serif; min-width:165px; padding:3px;">
+          <div style="font-weight:900; color:#dc2626; font-size:13px; margin-bottom:2px;">⛔ ${esc(z.name)}</div>
+          <div style="font-size:11px; color:#334155; font-weight:600; margin-bottom:2px;">${esc(z.typeLabel)} — Accès réglementé / interdit</div>
+          <div style="font-size:10px; color:#64748b;">Source : ${esc(z.source)}</div>
+        </div>
+      `;
+      poly.bindPopup(popupHtml);
+      this.militaryLayer.addLayer(poly);
+
+      const center = poly.getBounds().getCenter();
+      const badge = L.marker(center, {
+        icon: L.divIcon({
+          className: 'military-zone-badge',
+          html: `<div style="transform:translate(-50%,-50%); white-space:nowrap; background:rgba(255,255,255,0.78); backdrop-filter:blur(2px); color:#991b1b; font-size:10px; font-weight:900; padding:1px 6px; border-radius:5px; border:1.5px solid #dc2626; box-shadow:0 2px 5px rgba(0,0,0,0.25);">⛔ ${esc(z.name.slice(0, 28))}</div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0]
+        })
+      });
+      badge.bindPopup(popupHtml);
+      this.militaryLayer.addLayer(badge);
+    });
+  }
+
+  // =========================================================================
+  // COUCHE EAU POTABLE & SOURCES (OPENSTREETMAP OVERPASS)
+  // =========================================================================
+
+  scheduleDrinkingWaterUpdate(immediate = false) {
+    if (this._waterFetchTimeout) clearTimeout(this._waterFetchTimeout);
+    this._waterFetchTimeout = setTimeout(() => {
+      this.refreshDrinkingWaterLayer(immediate);
+    }, immediate ? 80 : 450);
+  }
+
+  async refreshDrinkingWaterLayer(force = false) {
+    if (!this.map || !this.drinkingWaterLayer || !this.map.hasLayer(this.drinkingWaterLayer)) return;
+    if (this.map.getZoom() < 12) {
+      this.drinkingWaterLayer.clearLayers();
+      this._waterLastFetchKey = null;
+      if (force && window.App?.showToast) window.App.showToast('💧 Zoomez (niveau 12+) pour afficher les points d\'eau potable.', 'info');
+      return;
+    }
+    const { s, w, n, e, cacheKey } = this._getPaddedBboxKey(0.15);
+    if (!force && this._waterLastFetchKey === cacheKey) return;
+    if (this._waterCache.has(cacheKey)) {
+      this._waterLastFetchKey = cacheKey;
+      this._renderDrinkingWaterMarkers(this._waterCache.get(cacheKey));
+      return;
+    }
+    if (this._waterAbortController) { try { this._waterAbortController.abort(); } catch (_) {} }
+    this._waterAbortController = new AbortController();
+    const signal = this._waterAbortController.signal;
+
+    try {
+      const osmQ = `[out:json][timeout:18];(node["amenity"="drinking_water"](${s},${w},${n},${e});node["drinking_water"="yes"](${s},${w},${n},${e});node["natural"="spring"](${s},${w},${n},${e});node["man_made"="water_tap"](${s},${w},${n},${e}););out body;`;
+      const els = await this._queryOverpassElements(osmQ, signal);
+      if (signal.aborted || !this.map.hasLayer(this.drinkingWaterLayer)) return;
+
+      const items = els.map(el => {
+        if (!Number.isFinite(Number(el.lat)) || !Number.isFinite(Number(el.lon))) return null;
+        const t = el.tags || {};
+        if (t.drinking_water === 'no') return null;
+        const isPotableConfirmed = (t.amenity === 'drinking_water' || t.drinking_water === 'yes' || t.man_made === 'water_tap');
+        const name = String(t.name || (isPotableConfirmed ? 'Eau potable' : 'Source')).trim();
+        return {
+          lat: Number(el.lat),
+          lon: Number(el.lon),
+          name,
+          isPotableConfirmed,
+          seasonal: t.seasonal === 'yes' || t.intermittent === 'yes'
+        };
+      }).filter(Boolean);
+
+      this._waterCache.set(cacheKey, items);
+      if (this._waterCache.size > 25) this._waterCache.delete(this._waterCache.keys().next().value);
+      this._waterLastFetchKey = cacheKey;
+      this._renderDrinkingWaterMarkers(items);
+
+      if (force && window.App?.showToast) {
+        window.App.showToast(items.length > 0 ? `💧 ${items.length} point(s) d'eau affiché(s).` : '💧 Aucun point d\'eau répertorié ici.', 'info');
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      console.warn('Erreur chargement eau potable:', err);
+    }
+  }
+
+  _renderDrinkingWaterMarkers(items) {
+    if (!this.drinkingWaterLayer) return;
+    this.drinkingWaterLayer.clearLayers();
+    const esc = (str) => String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    (items || []).forEach(it => {
+      const pinBg = it.isPotableConfirmed ? '#0284c7' : '#0891b2';
+      const borderCol = it.isPotableConfirmed ? '#0284c7' : '#d97706';
+      const statusTxt = it.isPotableConfirmed ? 'Eau potable confirmée' : 'Source naturelle (potabilité non garantie)';
+      const marker = L.marker([it.lat, it.lon], {
+        icon: L.divIcon({
+          className: 'drinking-water-pin',
+          html: `
+            <div style="position:relative; width:22px; height:22px;">
+              <div style="background:${pinBg}; color:#fff; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.4);">💧</div>
+              <div style="position:absolute; left:25px; top:0px; white-space:nowrap; background:rgba(255,255,255,0.72); backdrop-filter:blur(2px); color:#0f172a; font-size:10px; font-weight:800; padding:1px 6px; border-radius:5px; border:1.5px solid ${borderCol}; box-shadow:0 2px 5px rgba(0,0,0,0.2); pointer-events:none;">${esc(it.name.slice(0, 26))}</div>
+            </div>
+          `,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        })
+      });
+      marker.bindPopup(`
+        <div style="font-family:sans-serif; min-width:165px; padding:3px;">
+          <div style="font-weight:900; color:${pinBg}; font-size:13px; margin-bottom:2px;">💧 ${esc(it.name)}</div>
+          <div style="font-size:11px; color:#334155; font-weight:600; margin-bottom:2px;">${statusTxt}${it.seasonal ? ' • Saisonnière' : ''}</div>
+          <div style="font-size:10px; color:#64748b; margin-bottom:5px;">Source : OpenStreetMap</div>
+          <button type="button" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:2px 6px; font-size:10px; font-family:monospace; color:#334155; cursor:pointer;" onclick="window.MapManagerInstance.copyGpsCoords(${it.lat.toFixed(5)}, ${it.lon.toFixed(5)}, this)">
+            📋 ${it.lat.toFixed(5)}°, ${it.lon.toFixed(5)}°
+          </button>
+        </div>
+      `);
+      this.drinkingWaterLayer.addLayer(marker);
+    });
+  }
+
+  // =========================================================================
+  // COUCHE ANTENNES RELAIS MOBILE (OPENSTREETMAP OVERPASS)
+  // =========================================================================
+
+  scheduleAntennasUpdate(immediate = false) {
+    if (this._antennasFetchTimeout) clearTimeout(this._antennasFetchTimeout);
+    this._antennasFetchTimeout = setTimeout(() => {
+      this.refreshAntennasLayer(immediate);
+    }, immediate ? 80 : 450);
+  }
+
+  async refreshAntennasLayer(force = false) {
+    if (!this.map || !this.antennasLayer || !this.map.hasLayer(this.antennasLayer)) return;
+    if (this.map.getZoom() < 12) {
+      this.antennasLayer.clearLayers();
+      this._antennasLastFetchKey = null;
+      if (force && window.App?.showToast) window.App.showToast('📡 Zoomez (niveau 12+) pour afficher les antennes relais.', 'info');
+      return;
+    }
+    const { s, w, n, e, cacheKey } = this._getPaddedBboxKey(0.15);
+    if (!force && this._antennasLastFetchKey === cacheKey) return;
+    if (this._antennasCache.has(cacheKey)) {
+      this._antennasLastFetchKey = cacheKey;
+      this._renderAntennasMarkers(this._antennasCache.get(cacheKey));
+      return;
+    }
+    if (this._antennasAbortController) { try { this._antennasAbortController.abort(); } catch (_) {} }
+    this._antennasAbortController = new AbortController();
+    const signal = this._antennasAbortController.signal;
+
+    try {
+      const osmQ = `[out:json][timeout:18];(node["man_made"~"mast|tower"]["tower:type"="communication"](${s},${w},${n},${e});node["communication:mobile_phone"="yes"](${s},${w},${n},${e});node["telecom"="antenna"](${s},${w},${n},${e}););out body;`;
+      const els = await this._queryOverpassElements(osmQ, signal);
+      if (signal.aborted || !this.map.hasLayer(this.antennasLayer)) return;
+
+      const items = els.map(el => {
+        if (!Number.isFinite(Number(el.lat)) || !Number.isFinite(Number(el.lon))) return null;
+        const t = el.tags || {};
+        const operator = String(t.operator || t.brand || t.network || '').trim();
+        const name = String(t.name || '').trim();
+        const label = operator || name || 'Antenne';
+        return { lat: Number(el.lat), lon: Number(el.lon), label, operator, name, height: String(t.height || '').trim() };
+      }).filter(Boolean);
+
+      this._antennasCache.set(cacheKey, items);
+      if (this._antennasCache.size > 25) this._antennasCache.delete(this._antennasCache.keys().next().value);
+      this._antennasLastFetchKey = cacheKey;
+      this._renderAntennasMarkers(items);
+
+      if (force && window.App?.showToast) {
+        window.App.showToast(items.length > 0 ? `📡 ${items.length} antenne(s) relais affichée(s).` : '📡 Aucune antenne relais répertoriée ici.', 'info');
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      console.warn('Erreur chargement antennes relais:', err);
+    }
+  }
+
+  _renderAntennasMarkers(items) {
+    if (!this.antennasLayer) return;
+    this.antennasLayer.clearLayers();
+    const esc = (str) => String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    (items || []).forEach(it => {
+      const marker = L.marker([it.lat, it.lon], {
+        icon: L.divIcon({
+          className: 'antenna-relay-pin',
+          html: `
+            <div style="position:relative; width:22px; height:22px;">
+              <div style="background:#7c3aed; color:#fff; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.4);">📡</div>
+              <div style="position:absolute; left:25px; top:0px; white-space:nowrap; background:rgba(255,255,255,0.72); backdrop-filter:blur(2px); color:#0f172a; font-size:10px; font-weight:800; padding:1px 6px; border-radius:5px; border:1.5px solid #7c3aed; box-shadow:0 2px 5px rgba(0,0,0,0.2); pointer-events:none;">${esc(it.label.slice(0, 24))}</div>
+            </div>
+          `,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        })
+      });
+      marker.bindPopup(`
+        <div style="font-family:sans-serif; min-width:165px; padding:3px;">
+          <div style="font-weight:900; color:#7c3aed; font-size:13px; margin-bottom:2px;">📡 Antenne relais</div>
+          ${it.operator ? `<div style="font-size:11px; color:#334155; font-weight:700; margin-bottom:2px;">Opérateur : ${esc(it.operator)}</div>` : ''}
+          ${it.name ? `<div style="font-size:11px; color:#475569; margin-bottom:2px;">${esc(it.name)}</div>` : ''}
+          ${it.height ? `<div style="font-size:11px; color:#475569; margin-bottom:2px;">Hauteur : ${esc(it.height)} m</div>` : ''}
+          <div style="font-size:10px; color:#64748b; margin-bottom:5px;">Source : OpenStreetMap</div>
+          <button type="button" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:2px 6px; font-size:10px; font-family:monospace; color:#334155; cursor:pointer;" onclick="window.MapManagerInstance.copyGpsCoords(${it.lat.toFixed(5)}, ${it.lon.toFixed(5)}, this)">
+            📋 ${it.lat.toFixed(5)}°, ${it.lon.toFixed(5)}°
+          </button>
+        </div>
+      `);
+      this.antennasLayer.addLayer(marker);
     });
   }
 }

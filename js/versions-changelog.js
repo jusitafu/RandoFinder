@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.48';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.49';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.49',
+      date: '14/12/2026',
+      builds: 'v299',
+      title: 'Calques « ⛔ Zones militaires », « 💧 Eau potable & Sources » et « 📡 Antennes relais »',
+      details: 'Ajout de 3 nouveaux calques activables dans le sélecteur de couches : zones et terrains militaires (OpenStreetMap + IGN BD TOPO), points d\'eau potable et sources, et antennes relais mobiles.'
+    },
     {
       version: 'α3.48',
       date: '14/12/2026',
