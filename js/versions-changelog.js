@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.43';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.44';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.44',
+      date: '14/12/2026',
+      builds: 'v294',
+      title: 'Couche superposable « 🚒 Citernes DFCI (N°) » sur la carte IGN',
+      details: 'Ajout d\'un calque activable dans le sélecteur de couches (OpenStreetMap Overpass + IGN BD TOPO WFS) affichant les citernes DFCI dès le zoom 12 avec leur numéro/référence en étiquette translucide et fiche détaillée au clic.'
+    },
     {
       version: 'α3.43',
       date: '14/12/2026',

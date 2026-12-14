@@ -353,6 +353,13 @@ class MapManager {
     this._selectedCommuneNom = null;
     this._lastQueriedParcel = null;
 
+    // Surcouche Citernes DFCI (Overpass OSM + IGN BD TOPO WFS)
+    this.dfciLayer = null;
+    this._dfciCache = new Map();
+    this._dfciFetchTimeout = null;
+    this._dfciAbortController = null;
+    this._dfciLastFetchKey = null;
+
     this.currentBaseLayer = 'igntop25';
 
     this._currentIgnAttribution = '&copy; IGN France - Carte TOPO 25 (SCAN 25® • <span id="ign-paper-date-badge" class="font-bold text-slate-700 hover:text-sky-600 cursor-pointer" onclick="window.MapManagerInstance && window.MapManagerInstance.togglePaperSheetBounds()" title="Feuille IGN : TOULON (087_088) • Édition papier : 2020 • Cliquer pour afficher/masquer les limites papier">Édition papier : 2020</span>)';
@@ -792,11 +799,16 @@ class MapManager {
     cadastreLayer.getAttribution = () => '&copy; IGN France (Cadastre Parcellaire)';
     this.cadastreLayer = cadastreLayer;
 
+    this.dfciLayer = L.layerGroup();
+    this.dfciLayer.getAttribution = () => '&copy; OpenStreetMap / IGN BD TOPO (Citernes DFCI)';
+
     const overlayLayers = {
 
       "🌐 Carroyage UTM (Grille kilométrique)": this.utmGridLayer,
 
       "📐 Cadastre (Parcelles IGN France)": this.cadastreLayer,
+
+      "🚒 Citernes DFCI (N°)": this.dfciLayer,
 
       "🗺️ Limites feuille papier (TOP 25)": this.paperSheetLayer
 
@@ -835,6 +847,12 @@ class MapManager {
     if (showCadastre) {
       this.cadastreLayer.addTo(this.map);
       this.syncCadastreMenuVisibility(true);
+    }
+
+    // Activer la couche Citernes DFCI si précédemment mémorisée
+    if (localStorage.getItem('rf_show_dfci_cisterns') === 'true') {
+      this.dfciLayer.addTo(this.map);
+      this.scheduleDfciLayerUpdate(true);
     }
 
 
@@ -1120,6 +1138,10 @@ class MapManager {
 
       }
 
+      if (this.map.hasLayer(this.dfciLayer)) {
+        this.scheduleDfciLayerUpdate();
+      }
+
       this.updateMapHud();
 
       this.updateCursorCoords(null);
@@ -1142,6 +1164,10 @@ class MapManager {
 
       }
 
+      if (this.map.hasLayer(this.dfciLayer)) {
+        this.scheduleDfciLayerUpdate();
+      }
+
     });
 
 
@@ -1160,6 +1186,10 @@ class MapManager {
 
         this.schedulePaperSheetBoundsUpdate();
 
+      }
+
+      if (this.map.hasLayer(this.dfciLayer)) {
+        this.scheduleDfciLayerUpdate();
       }
 
       this.updateMapHud();
@@ -1216,6 +1246,12 @@ class MapManager {
 
         this.renderPaperSheetBounds();
 
+      } else if (e.layer === this.dfciLayer) {
+
+        localStorage.setItem('rf_show_dfci_cisterns', 'true');
+        this.scheduleDfciLayerUpdate(true);
+        this.syncAttribution();
+
       }
 
     });
@@ -1249,6 +1285,15 @@ class MapManager {
         localStorage.setItem('rf_show_paper_sheet_bounds', 'false');
 
         this.paperSheetLayer.clearLayers();
+
+      } else if (e.layer === this.dfciLayer) {
+
+        localStorage.setItem('rf_show_dfci_cisterns', 'false');
+        if (this._dfciAbortController) {
+          try { this._dfciAbortController.abort(); } catch (_) {}
+        }
+        this.dfciLayer.clearLayers();
+        this.syncAttribution();
 
       }
 
@@ -12611,6 +12656,212 @@ Cliquer pour recadrer toute la feuille">
       m.bindPopup(popEl);
       ann.marker = m;
       this.annotationLayer.addLayer(m);
+    });
+  }
+
+  // =========================================================================
+  // COUCHE CITERNES DFCI (N° / RÉFÉRENCES VIA OPENSTREETMAP + IGN BD TOPO)
+  // =========================================================================
+
+  scheduleDfciLayerUpdate(immediate = false) {
+    if (this._dfciFetchTimeout) clearTimeout(this._dfciFetchTimeout);
+    this._dfciFetchTimeout = setTimeout(() => {
+      this.refreshDfciLayer(immediate);
+    }, immediate ? 80 : 450);
+  }
+
+  async refreshDfciLayer(force = false) {
+    if (!this.map || !this.dfciLayer || !this.map.hasLayer(this.dfciLayer)) return;
+    const zoom = this.map.getZoom();
+    if (zoom < 12) {
+      this.dfciLayer.clearLayers();
+      this._dfciLastFetchKey = null;
+      if (force && window.App && typeof window.App.showToast === 'function') {
+        window.App.showToast('🚒 Zoomez (niveau 12+) pour afficher les citernes DFCI et leurs n°.', 'info');
+      }
+      return;
+    }
+
+    const bounds = this.map.getBounds().pad(0.15);
+    const s = Number(bounds.getSouth().toFixed(3));
+    const w = Number(bounds.getWest().toFixed(3));
+    const n = Number(bounds.getNorth().toFixed(3));
+    const e = Number(bounds.getEast().toFixed(3));
+    const cacheKey = `${s},${w},${n},${e}`;
+
+    if (!force && this._dfciLastFetchKey === cacheKey) return;
+    if (this._dfciCache.has(cacheKey)) {
+      this._dfciLastFetchKey = cacheKey;
+      this._renderDfciMarkers(this._dfciCache.get(cacheKey));
+      return;
+    }
+
+    if (this._dfciAbortController) {
+      try { this._dfciAbortController.abort(); } catch (_) {}
+    }
+    this._dfciAbortController = new AbortController();
+    const signal = this._dfciAbortController.signal;
+
+    try {
+      const [osmItems, ignItems] = await Promise.all([
+        this._fetchDfciOverpass(s, w, n, e, signal),
+        this._fetchDfciIgnWfs(s, w, n, e, signal)
+      ]);
+      if (signal.aborted || !this.map.hasLayer(this.dfciLayer)) return;
+
+      const merged = this._mergeDfciSources(osmItems, ignItems);
+      this._dfciCache.set(cacheKey, merged);
+      if (this._dfciCache.size > 25) {
+        const firstKey = this._dfciCache.keys().next().value;
+        this._dfciCache.delete(firstKey);
+      }
+      this._dfciLastFetchKey = cacheKey;
+      this._renderDfciMarkers(merged);
+
+      if (force && window.App && typeof window.App.showToast === 'function') {
+        window.App.showToast(
+          merged.length > 0
+            ? `🚒 ${merged.length} citerne(s) DFCI affichée(s) dans cette zone.`
+            : '🚒 Aucune citerne DFCI répertoriée dans cette zone.',
+          'info'
+        );
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      console.warn('Erreur chargement citernes DFCI:', err);
+    }
+  }
+
+  async _fetchDfciOverpass(s, w, n, e, signal) {
+    const query = `[out:json][timeout:18];(node["emergency"="water_tank"](${s},${w},${n},${e});way["emergency"="water_tank"](${s},${w},${n},${e});node["fire_hydrant:type"="water_tank"](${s},${w},${n},${e});node["ref:FR:DFCI"](${s},${w},${n},${e});way["ref:FR:DFCI"](${s},${w},${n},${e});node["usage"~"DFCI",i]["man_made"~"storage_tank|water_well|reservoir_covered|cistern",i](${s},${w},${n},${e}););out center tags;`;
+    const mirrors = [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter'
+    ];
+    for (const url of mirrors) {
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: 'data=' + encodeURIComponent(query),
+          signal
+        });
+        if (!resp.ok) continue;
+        const json = await resp.json();
+        const els = Array.isArray(json?.elements) ? json.elements : [];
+        return els.map(el => {
+          const lat = el.lat != null ? Number(el.lat) : (el.center ? Number(el.center.lat) : null);
+          const lon = el.lon != null ? Number(el.lon) : (el.center ? Number(el.center.lon) : null);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+          const t = el.tags || {};
+          const code = String(t['ref:FR:DFCI'] || t['ref:dfci'] || t['dfci'] || t['ref'] || '').trim();
+          const name = String(t.name || t.alt_name || t.description || '').trim();
+          const cap = String(t['water_tank:volume'] || t.capacity || '').trim();
+          return { lat, lon, code, name, capacity: cap, source: 'OpenStreetMap' };
+        }).filter(Boolean);
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw err;
+      }
+    }
+    return [];
+  }
+
+  async _fetchDfciIgnWfs(s, w, n, e, signal) {
+    try {
+      const cql = encodeURIComponent(`nature='Citerne' AND BBOX(geometrie,${s},${w},${n},${e},'EPSG:4326')`);
+      const url = `https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:detail_hydrographique&outputFormat=application/json&srsName=EPSG:4326&count=200&cql_filter=${cql}`;
+      const resp = await fetch(url, { signal });
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      const feats = Array.isArray(data?.features) ? data.features : [];
+      return feats.map(f => {
+        const geom = f?.geometry;
+        if (!geom || !geom.coordinates) return null;
+        let lon = null, lat = null;
+        if (geom.type === 'Point') {
+          [lon, lat] = geom.coordinates;
+        } else if (geom.type === 'Polygon' && Array.isArray(geom.coordinates[0]) && geom.coordinates[0][0]) {
+          [lon, lat] = geom.coordinates[0][0];
+        }
+        if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return null;
+        const p = f.properties || {};
+        const topo = String(p.toponyme || p.nom || '').trim();
+        const detail = String(p.nature_detaillee || p.nat_detail || '').trim();
+        return {
+          lat: Number(lat),
+          lon: Number(lon),
+          code: '',
+          name: topo || (detail ? `Citerne ${detail}` : 'Citerne DFCI'),
+          capacity: '',
+          source: 'IGN BD TOPO'
+        };
+      }).filter(Boolean);
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      return [];
+    }
+  }
+
+  _mergeDfciSources(osmItems, ignItems) {
+    const merged = [...(osmItems || [])];
+    const haversineM = (lat1, lon1, lat2, lon2) => {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+    (ignItems || []).forEach(ign => {
+      const near = merged.find(o => haversineM(o.lat, o.lon, ign.lat, ign.lon) <= 35);
+      if (!near) {
+        merged.push(ign);
+      } else if (!near.name && ign.name) {
+        near.name = ign.name;
+      }
+    });
+    return merged;
+  }
+
+  _renderDfciMarkers(cisterns) {
+    if (!this.dfciLayer) return;
+    this.dfciLayer.clearLayers();
+    const esc = (str) => String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    (cisterns || []).forEach(c => {
+      const displayCode = c.code || (c.name && !/^citerne/i.test(c.name) ? c.name : 'DFCI');
+      const hasExplicitCode = Boolean(c.code);
+      const badgeBorder = hasExplicitCode ? '#dc2626' : '#0284c7';
+      const pinBg = hasExplicitCode ? '#dc2626' : '#0284c7';
+
+      const marker = L.marker([c.lat, c.lon], {
+        icon: L.divIcon({
+          className: 'dfci-cistern-pin',
+          html: `
+            <div style="position:relative; width:22px; height:22px;">
+              <div style="background:${pinBg}; color:#ffffff; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; border:2px solid #ffffff; box-shadow:0 2px 6px rgba(0,0,0,0.45);">🚒</div>
+              <div style="position:absolute; left:25px; top:0px; white-space:nowrap; background:rgba(255,255,255,0.72); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#0f172a; font-size:10.5px; font-weight:900; padding:1px 6px; border-radius:5px; border:1.5px solid ${badgeBorder}; box-shadow:0 2px 5px rgba(0,0,0,0.22); text-shadow:0 0 3px rgba(255,255,255,0.95); pointer-events:none;">
+                ${esc(displayCode)}
+              </div>
+            </div>
+          `,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        })
+      });
+
+      marker.bindPopup(`
+        <div style="font-family:sans-serif; min-width:165px; padding:3px;">
+          <div style="font-weight:900; color:${pinBg}; font-size:13px; margin-bottom:2px;">🚒 ${c.code ? `Citerne DFCI ${esc(c.code)}` : 'Citerne DFCI'}</div>
+          ${c.name ? `<div style="font-size:11px; color:#334155; font-weight:600; margin-bottom:2px;">${esc(c.name)}</div>` : ''}
+          ${c.capacity ? `<div style="font-size:11px; color:#475569; margin-bottom:2px;">Capacité : <strong>${esc(c.capacity)}</strong></div>` : ''}
+          <div style="font-size:10px; color:#64748b; margin-bottom:5px;">Source : ${esc(c.source)}</div>
+          <button type="button" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:2px 6px; font-size:10px; font-family:monospace; color:#334155; cursor:pointer;" onclick="window.MapManagerInstance.copyGpsCoords(${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}, this)">
+            📋 ${c.lat.toFixed(5)}°, ${c.lon.toFixed(5)}°
+          </button>
+        </div>
+      `);
+
+      this.dfciLayer.addLayer(marker);
     });
   }
 }
