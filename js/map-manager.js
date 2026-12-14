@@ -12768,13 +12768,15 @@ Cliquer pour recadrer toute la feuille">
 
   async _fetchDfciIgnWfs(s, w, n, e, signal) {
     try {
-      const cql = encodeURIComponent(`nature='Citerne' AND BBOX(geometrie,${s},${w},${n},${e},'EPSG:4326')`);
-      const url = `https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:detail_hydrographique&outputFormat=application/json&srsName=EPSG:4326&count=200&cql_filter=${cql}`;
+      const url = `https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:detail_hydrographique&outputFormat=application/json&srsName=EPSG:4326&count=200&bbox=${w},${s},${e},${n},EPSG:4326`;
       const resp = await fetch(url, { signal });
       if (!resp.ok) return [];
       const data = await resp.json();
       const feats = Array.isArray(data?.features) ? data.features : [];
-      return feats.map(f => {
+      return feats.filter(f => {
+        const nat = String(f?.properties?.nature || '').toLowerCase();
+        return nat.includes('citerne');
+      }).map(f => {
         const geom = f?.geometry;
         if (!geom || !geom.coordinates) return null;
         let lon = null, lat = null;

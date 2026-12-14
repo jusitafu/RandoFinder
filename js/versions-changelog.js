@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.44';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.45';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.45',
+      date: '14/12/2026',
+      builds: 'v295',
+      title: 'Correction de la requête WFS IGN BD TOPO pour les citernes DFCI',
+      details: 'Correction de l\'ordre des coordonnées (lon/lat) sur le flux WFS Géoplateforme BD TOPO pour récupérer toutes les citernes officielles IGN dans la zone affichée.'
+    },
     {
       version: 'α3.44',
       date: '14/12/2026',
