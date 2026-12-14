@@ -1357,7 +1357,7 @@ class FfrRoadmapManager {
     });
 
     return `
-      <svg viewBox="0 0 ${width} ${height}" class="w-full h-full select-none" preserveAspectRatio="none">
+      <svg viewBox="0 0 ${width} ${height}" class="w-full h-full select-none" style="width: 100%; height: 100%; display: block;" preserveAspectRatio="none">
         <defs>
           <linearGradient id="ffrProfileGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#0284c7" stop-opacity="0.45" />
@@ -1881,8 +1881,13 @@ class FfrRoadmapManager {
             padding: 4px 6px;
             background: #ffffff;
             margin-top: 6px;
-            height: 130px;
+            height: 155px;
             overflow: hidden;
+          }
+          .profile-box-full svg, .profile-box-split svg {
+            width: 100%;
+            height: 100%;
+            display: block;
           }
 
           /* Disposition compacte 1 page (si <= 5 points) */
@@ -2018,7 +2023,7 @@ class FfrRoadmapManager {
             <!-- Profil Altimétrique Normalisé Pleine Largeur Hermétique -->
             <div class="profile-box-full">
               <div class="section-title">▲ Profil Altimétrique Normalisé avec Repères des Jalons</div>
-              <div style="height: 105px; width: 100%; overflow: hidden;">
+              <div style="height: 130px; width: 100%; overflow: hidden;">
                 ${svgProfile}
               </div>
             </div>

@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.41';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.42';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.42',
+      date: '14/12/2026',
+      builds: 'v292',
+      title: 'Correction du découpage du profil altimétrique dans le Tableau de Marche',
+      details: 'Ajout du dimensionnement 100 % × 100 % sur le SVG du profil altimétrique et ajustement de la hauteur du conteneur d\'impression pour afficher intégralement l\'axe bas, les altitudes mini/maxi et tous les jalons (D, 1… A) sans troncature.'
+    },
     {
       version: 'α3.41',
       date: '14/12/2026',
