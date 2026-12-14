@@ -78,6 +78,85 @@ function getSheetCommercialLabel(num, title) {
 
 
 class MapManager {
+  /**
+   * Calcule la position CSS optimale (droite, gauche, haut, bas, diagonales) de l'étiquette WP
+   * pour éviter de recouvrir la géométrie locale de la trace GPX.
+   */
+  static getSmartWaypointLabelPositionStyle(wpLat, wpLon, trackPoints, pinSizePx = 26) {
+    const gap = pinSizePx + 3;
+    const diag = pinSizePx + 2;
+    const candidates = [
+      { ux: 1, uy: 0, css: `left:${gap}px; top:1px;` },
+      { ux: -1, uy: 0, css: `right:${gap}px; top:1px;` },
+      { ux: 0, uy: 1, css: `left:50%; transform:translateX(-50%); bottom:${gap}px;` },
+      { ux: 0, uy: -1, css: `left:50%; transform:translateX(-50%); top:${gap}px;` },
+      { ux: 0.707, uy: 0.707, css: `left:${diag}px; bottom:${diag}px;` },
+      { ux: -0.707, uy: 0.707, css: `right:${diag}px; bottom:${diag}px;` },
+      { ux: 0.707, uy: -0.707, css: `left:${diag}px; top:${diag}px;` },
+      { ux: -0.707, uy: -0.707, css: `right:${diag}px; top:${diag}px;` }
+    ];
+
+    if (!Array.isArray(trackPoints) || trackPoints.length < 2 || !Number.isFinite(Number(wpLat)) || !Number.isFinite(Number(wpLon))) {
+      return candidates[0].css;
+    }
+
+    const lat0 = Number(wpLat);
+    const lon0 = Number(wpLon);
+    const cosLat = Math.cos(lat0 * Math.PI / 180) || 1;
+    const mPerDegLat = 111139;
+    const mPerDegLon = 111139 * cosLat;
+
+    // Extraire les segments locaux dans un rayon de ~250 m autour du waypoint
+    const localPts = [];
+    for (let i = 0; i < trackPoints.length; i++) {
+      const p = trackPoints[i];
+      const pLat = p && (p.lat !== undefined ? Number(p.lat) : Number(p[0]));
+      const pLon = p && (p.lon !== undefined ? Number(p.lon) : (p.lng !== undefined ? Number(p.lng) : Number(p[1])));
+      if (!Number.isFinite(pLat) || !Number.isFinite(pLon)) continue;
+      const dx = (pLon - lon0) * mPerDegLon;
+      const dy = (pLat - lat0) * mPerDegLat;
+      localPts.push({ x: dx, y: dy });
+    }
+    if (localPts.length < 2) return candidates[0].css;
+
+    const segs = [];
+    for (let i = 1; i < localPts.length; i++) {
+      const a = localPts[i - 1], b = localPts[i];
+      if (Math.min(Math.hypot(a.x, a.y), Math.hypot(b.x, b.y)) <= 260) {
+        segs.push([a.x, a.y, b.x, b.y]);
+      }
+    }
+    if (segs.length === 0) return candidates[0].css;
+
+    const distPtSeg = (px, py, ax, ay, bx, by) => {
+      const vx = bx - ax, vy = by - ay;
+      const lenSq = vx * vx + vy * vy;
+      if (lenSq < 1e-6) return Math.hypot(px - ax, py - ay);
+      let t = ((px - ax) * vx + (py - ay) * vy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+    };
+
+    let bestCss = candidates[0].css;
+    let bestClearance = -1;
+    const probeDistM = 45;
+
+    for (let c = 0; c < candidates.length; c++) {
+      const cand = candidates[c];
+      const tx = cand.ux * probeDistM;
+      const ty = cand.uy * probeDistM;
+      let minD = Infinity;
+      for (let s = 0; s < segs.length; s++) {
+        const d = distPtSeg(tx, ty, segs[s][0], segs[s][1], segs[s][2], segs[s][3]);
+        if (d < minD) minD = d;
+      }
+      if (minD > bestClearance + 0.5) {
+        bestClearance = minD;
+        bestCss = cand.css;
+      }
+    }
+    return bestCss;
+  }
 
   constructor(mapContainerId) {
 
@@ -8901,6 +8980,7 @@ displayStandaloneGpxTrack(gpxData, fileName, preferredColor = null) {
         const wptName = wp.name || 'Point d\'intérêt';
         const wptDesc = wp.desc || '';
         const coordsText = `${wp.lat.toFixed(5)}°, ${wp.lon.toFixed(5)}°${(wp.ele != null && !isNaN(wp.ele)) ? ` • ${Math.round(wp.ele)} m` : ''}`;
+        const labelPosCss = MapManager.getSmartWaypointLabelPositionStyle(wp.lat, wp.lon, gpxData.points, 26);
         const wptMarker = L.marker([wp.lat, wp.lon], {
           icon: L.divIcon({
             className: 'standalone-wpt-pin',
@@ -8909,7 +8989,7 @@ displayStandaloneGpxTrack(gpxData, fileName, preferredColor = null) {
                 <div style="background:${assignedColor}; color:white; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; border:2px solid white; box-shadow:0 3px 8px rgba(0,0,0,0.45);">
                   📍
                 </div>
-                <div class="standalone-wpt-label wp-poi-badge" style="position:absolute; left:29px; top:1px; white-space:nowrap; background:rgba(15,23,42,0.92); color:#f8fafc; font-size:11px; font-weight:800; padding:2px 7px; border-radius:6px; border:1px solid ${assignedColor}; box-shadow:0 2px 6px rgba(0,0,0,0.35); pointer-events:none; max-width:240px; overflow:hidden; text-overflow:ellipsis;">
+                <div class="standalone-wpt-label wp-poi-badge" style="position:absolute; ${labelPosCss} white-space:nowrap; background:rgba(15,23,42,0.58); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#f8fafc; font-size:11px; font-weight:800; padding:2px 7px; border-radius:6px; border:1px solid ${assignedColor}; box-shadow:0 2px 6px rgba(0,0,0,0.35); text-shadow:0 1px 2px rgba(0,0,0,0.85); pointer-events:none; max-width:240px; overflow:hidden; text-overflow:ellipsis;">
                   <span class="wpt-badge-name">${wptName}</span>
                   <span class="wpt-badge-coords text-[9.5px] text-emerald-300 font-mono font-bold block mt-0.5" style="${this.showWaypointCoords ? 'display:block;' : 'display:none;'}">
                     📍 ${coordsText}
@@ -10863,6 +10943,7 @@ displayStandaloneGpxTrack(gpxData, fileName, preferredColor = null) {
 
     if (track.layer) {
       const assignedColor = track.color || '#0284c7';
+      const labelPosCss = MapManager.getSmartWaypointLabelPositionStyle(lat, lon, track.points, 26);
       const wptMarker = L.marker([lat, lon], {
         icon: L.divIcon({
           className: 'standalone-wpt-pin',
@@ -10871,7 +10952,7 @@ displayStandaloneGpxTrack(gpxData, fileName, preferredColor = null) {
               <div style="background:${assignedColor}; color:white; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; border:2px solid white; box-shadow:0 3px 8px rgba(0,0,0,0.45);">
                 📍
               </div>
-              <div class="standalone-wpt-label wp-poi-badge" style="position:absolute; left:29px; top:1px; white-space:nowrap; background:rgba(15,23,42,0.92); color:#f8fafc; font-size:11px; font-weight:800; padding:2px 7px; border-radius:6px; border:1px solid ${assignedColor}; box-shadow:0 2px 6px rgba(0,0,0,0.35); pointer-events:none; max-width:240px; overflow:hidden; text-overflow:ellipsis;">
+              <div class="standalone-wpt-label wp-poi-badge" style="position:absolute; ${labelPosCss} white-space:nowrap; background:rgba(15,23,42,0.58); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#f8fafc; font-size:11px; font-weight:800; padding:2px 7px; border-radius:6px; border:1px solid ${assignedColor}; box-shadow:0 2px 6px rgba(0,0,0,0.35); text-shadow:0 1px 2px rgba(0,0,0,0.85); pointer-events:none; max-width:240px; overflow:hidden; text-overflow:ellipsis;">
                 <span class="wpt-badge-name">${name}</span>
               </div>
             </div>

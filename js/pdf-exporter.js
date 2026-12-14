@@ -28,6 +28,98 @@ class PDFExporter {
   }
 
   /**
+   * Teste si le segment [AB] intersecte le rectangle [rx1, ry1, rx2, ry2] (Liang-Barsky).
+   */
+  static _segmentIntersectsBox(ax, ay, bx, by, rx1, ry1, rx2, ry2) {
+    if (Math.max(ax, bx) < rx1 || Math.min(ax, bx) > rx2 || Math.max(ay, by) < ry1 || Math.min(ay, by) > ry2) {
+      return false;
+    }
+    let t0 = 0, t1 = 1;
+    const dx = bx - ax, dy = by - ay;
+    const checks = [[-dx, ax - rx1], [dx, rx2 - ax], [-dy, ay - ry1], [dy, ry2 - ay]];
+    for (let i = 0; i < 4; i++) {
+      const p = checks[i][0], q = checks[i][1];
+      if (Math.abs(p) < 1e-9) {
+        if (q < 0) return false;
+      } else {
+        const r = q / p;
+        if (p < 0) {
+          if (r > t1) return false;
+          if (r > t0) t0 = r;
+        } else {
+          if (r < t0) return false;
+          if (r < t1) t1 = r;
+        }
+      }
+    }
+    return t0 <= t1;
+  }
+
+  /**
+   * Choisit la position d'étiquette WP (gauche/droite/haut/bas/diagonales) qui évite de recouvrir la trace GPX.
+   */
+  static _chooseBestWaypointLabelBox(px, py, boxW, boxH, wptRad, imgWidth, imgHeight, trackPolylinesPx, placedBoxes) {
+    const g1 = wptRad + 6;
+    const g2 = wptRad + 18;
+    const candidates = [
+      { x: px + g1, y: py - boxH / 2 },
+      { x: px - g1 - boxW, y: py - boxH / 2 },
+      { x: px - boxW / 2, y: py - g1 - boxH },
+      { x: px - boxW / 2, y: py + g1 },
+      { x: px + g1 * 0.78, y: py - g1 * 0.78 - boxH },
+      { x: px - g1 * 0.78 - boxW, y: py - g1 * 0.78 - boxH },
+      { x: px + g1 * 0.78, y: py + g1 * 0.78 },
+      { x: px - g1 * 0.78 - boxW, y: py + g1 * 0.78 },
+      { x: px + g2, y: py - boxH / 2 },
+      { x: px - g2 - boxW, y: py - boxH / 2 },
+      { x: px - boxW / 2, y: py - g2 - boxH },
+      { x: px - boxW / 2, y: py + g2 }
+    ];
+
+    let best = candidates[0];
+    let bestScore = Infinity;
+    const pad = 5;
+
+    for (let c = 0; c < candidates.length; c++) {
+      const bx = candidates[c].x;
+      const by = candidates[c].y;
+      let score = c * 0.1; // légère préférence d'ordre si ex-aequo (0 chevauchement)
+
+      if (bx < 2 || by < 2 || bx + boxW > imgWidth - 2 || by + boxH > imgHeight - 2) {
+        score += 100000;
+      }
+
+      const rx1 = bx - pad, ry1 = by - pad, rx2 = bx + boxW + pad, ry2 = by + boxH + pad;
+      for (let t = 0; t < trackPolylinesPx.length; t++) {
+        const poly = trackPolylinesPx[t];
+        for (let i = 1; i < poly.length; i++) {
+          if (this._segmentIntersectsBox(poly[i - 1].x, poly[i - 1].y, poly[i].x, poly[i].y, rx1, ry1, rx2, ry2)) {
+            score += 1000;
+          }
+        }
+      }
+
+      for (let p = 0; p < placedBoxes.length; p++) {
+        const pb = placedBoxes[p];
+        if (!(bx + boxW + 2 < pb[0] || bx - 2 > pb[2] || by + boxH + 2 < pb[1] || by - 2 > pb[3])) {
+          score += 500;
+        }
+      }
+
+      if (score < bestScore) {
+        bestScore = score;
+        best = candidates[c];
+        if (score < 1) break;
+      }
+    }
+
+    const finalX = Math.max(2, Math.min(imgWidth - boxW - 2, best.x));
+    const finalY = Math.max(2, Math.min(imgHeight - boxH - 2, best.y));
+    placedBoxes.push([finalX, finalY, finalX + boxW, finalY + boxH]);
+    return { x: finalX, y: finalY };
+  }
+
+  /**
    * Extrait l'ensemble des points {lat, lon} d'une fiche rando ou d'une collection multi-traces.
    */
   static _extractTrackPoints(source) {
@@ -3383,6 +3475,12 @@ static async exportFichePDF(hike, options = {}) {
         try { wptList = GPXParser.parse(hike.rawGpx, hike.filename || 'trace.gpx').waypoints || []; } catch (e) { wptList = []; }
       }
 
+      const trackPolylinesPx = (Array.isArray(tracksToDraw) ? tracksToDraw : []).map(trk => {
+        const pts = trk && (trk.points || trk.pts) ? (trk.points || trk.pts) : [];
+        return pts.map(p => latLonToPixel(Number(p.lat), Number(p.lon != null ? p.lon : p.lng))).filter(Boolean);
+      }).filter(arr => arr.length >= 2);
+      const placedWptBoxes = [];
+
       const wptRad = Math.max(7, Math.round(imgWidth / 190));
       const wptFont = Math.max(11, Math.round(imgWidth / 150));
       let wptNum = 0;
@@ -3413,12 +3511,11 @@ static async exportFichePDF(hike, options = {}) {
         const tw = ctx.measureText(wName).width;
         const boxW = tw + 12;
         const boxH = wptFont * 1.65;
-        let boxX = pix.x + wptRad + 4;
-        if (boxX + boxW > imgWidth - 4) boxX = pix.x - wptRad - 4 - boxW;
-        let boxY = pix.y - boxH / 2;
-        boxY = Math.max(2, Math.min(imgHeight - boxH - 2, boxY));
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-        ctx.strokeStyle = '#f59e0b';
+        const pos = PDFExporter._chooseBestWaypointLabelBox(pix.x, pix.y, boxW, boxH, wptRad, imgWidth, imgHeight, trackPolylinesPx, placedWptBoxes);
+        const boxX = pos.x;
+        const boxY = pos.y;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         if (ctx.roundRect) {
@@ -3428,6 +3525,8 @@ static async exportFichePDF(hike, options = {}) {
         }
         ctx.fill();
         ctx.stroke();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+        ctx.shadowBlur = 2;
         ctx.fillStyle = '#ffffff';
         ctx.fillText(wName, boxX + 6, boxY + boxH / 2 + 0.5);
         ctx.restore();

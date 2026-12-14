@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.39';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.40';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.40',
+      date: '14/12/2026',
+      builds: 'v290',
+      title: 'Placement intelligent et boîtes translucides pour les étiquettes Waypoints',
+      details: 'Positionnement automatique des noms de Waypoints (carte interactive et export PDF) selon la géométrie locale de la trace GPX pour éviter de la recouvrir, avec boîtes translucides (opacité 58 % et flou d\'arrière-plan sur carte).'
+    },
     {
       version: 'α3.39',
       date: '14/12/2026',
