@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.50';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.51';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.51',
+      date: '14/12/2026',
+      builds: 'v301',
+      title: 'Affichage immédiat des Zones militaires IGN BD TOPO sans blocage Overpass',
+      details: 'Rendu prioritaire et immédiat des emprises militaires IGN BD TOPO (Port Militaire de Toulon, Île du Levant, Camp de Carpiagne…) dès réception (~0,5 s) sans attendre les miroirs Overpass, avec annulation propre du timer de débounce.'
+    },
     {
       version: 'α3.50',
       date: '14/12/2026',

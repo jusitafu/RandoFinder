@@ -13293,6 +13293,10 @@ Cliquer pour recadrer toute la feuille">
   }
 
   async refreshMilitaryLayer(force = false) {
+    if (this._militaryFetchTimeout) {
+      clearTimeout(this._militaryFetchTimeout);
+      this._militaryFetchTimeout = null;
+    }
     if (!this.map || !this.militaryLayer || !this.map.hasLayer(this.militaryLayer)) return;
     if (this.map.getZoom() < 11) {
       this.militaryLayer.clearLayers();
@@ -13312,11 +13316,18 @@ Cliquer pour recadrer toute la feuille">
     const signal = this._militaryAbortController.signal;
 
     try {
-      const osmQ = `[out:json][timeout:18];(way["landuse"="military"](${s},${w},${n},${e});relation["landuse"="military"](${s},${w},${n},${e});way["military"](${s},${w},${n},${e}););out geom;`;
-      const [osmEls, ignZones] = await Promise.all([
-        this._queryOverpassElements(osmQ, signal),
-        this._fetchMilitaryIgnWfs(s, w, n, e, signal)
-      ]);
+      const osmQ = `[out:json][timeout:12];(way["landuse"="military"](${s},${w},${n},${e});relation["landuse"="military"](${s},${w},${n},${e});way["military"](${s},${w},${n},${e}););out geom;`;
+      const ignPromise = this._fetchMilitaryIgnWfs(s, w, n, e, signal);
+      const osmPromise = this._queryOverpassElements(osmQ, signal).catch(() => []);
+
+      // Afficher les emprises IGN BD TOPO dès qu'elles arrivent (~0.5s), sans attendre Overpass
+      const ignZones = await ignPromise;
+      if (signal.aborted || !this.map.hasLayer(this.militaryLayer)) return;
+      if (ignZones.length > 0) {
+        this._renderMilitaryZones(ignZones);
+      }
+
+      const osmEls = await osmPromise;
       if (signal.aborted || !this.map.hasLayer(this.militaryLayer)) return;
 
       const zones = [];
