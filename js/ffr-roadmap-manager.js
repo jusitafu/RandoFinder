@@ -197,6 +197,34 @@ class FfrRoadmapManager {
   }
 
   /**
+   * Empreinte unique d'une trace pour détecter un changement de parcours
+   */
+  _getTrackSignature(trackPts, track) {
+    if (!trackPts || trackPts.length === 0) return '';
+    const first = trackPts[0];
+    const mid = trackPts[Math.floor(trackPts.length / 2)];
+    const last = trackPts[trackPts.length - 1];
+    return `${track?.name || ''}|${trackPts.length}|${first.lat.toFixed(5)},${first.lon.toFixed(5)}|${mid.lat.toFixed(5)},${mid.lon.toFixed(5)}|${last.lat.toFixed(5)},${last.lon.toFixed(5)}`;
+  }
+
+  /**
+   * Garantit que tous les arrêts calibrés sont strictement positionnés sur la trace GPX
+   */
+  snapCalibratedPointsToTrack() {
+    if (!this.trackPts || this.trackPts.length === 0 || !this.calibratedPoints) return;
+    this.calibratedPoints.forEach((pt) => {
+      const nearest = this.findNearestTrackPoint(pt.lat, pt.lon, this.trackPts);
+      if (nearest) {
+        pt.lat = nearest.lat;
+        pt.lon = nearest.lon;
+        pt.ele = nearest.smoothEle;
+        pt.trackIdx = nearest.idx;
+        pt.cumulDist = nearest.dist;
+      }
+    });
+  }
+
+  /**
    * Détection automatique initiale des points clés (~1 pt / 1.5 km)
    */
   detectInitialStopPoints(trackPts) {
@@ -406,10 +434,17 @@ class FfrRoadmapManager {
     }
 
     this.trackPts = this.prepareTrackPoints(track);
+    const trackSig = this._getTrackSignature(this.trackPts, track);
+    if (this._lastTrackSignature !== trackSig) {
+      this.calibratedPoints = [];
+      this._lastTrackSignature = trackSig;
+    }
 
-    // Si on a déjà des points calibrés (ex: retour depuis l'étape 2), on les conserve, sinon on détecte
+    // Si on a déjà des points calibrés (ex: retour depuis l'étape 2), on les conserve et on les ré-aimante sur la trace
     if (!this.calibratedPoints || this.calibratedPoints.length === 0) {
       this.calibratedPoints = this.detectInitialStopPoints(this.trackPts);
+    } else {
+      this.snapCalibratedPointsToTrack();
     }
 
     // Centrer la carte sur la trace avec un bon cadrage
@@ -502,6 +537,15 @@ class FfrRoadmapManager {
       });
 
       marker.on('dragend', () => {
+        const ll = marker.getLatLng();
+        const nearest = this.findNearestTrackPoint(ll.lat, ll.lng, this.trackPts);
+        if (nearest) {
+          pt.lat = nearest.lat;
+          pt.lon = nearest.lon;
+          pt.ele = nearest.smoothEle;
+          pt.trackIdx = nearest.idx;
+          pt.cumulDist = nearest.dist;
+        }
         // Re-trier les points par distance cumulée le long de la trace pour maintenir l'ordre chronologique
         this.reorderCalibratedPoints();
         this.renderCalibrationMarkers();

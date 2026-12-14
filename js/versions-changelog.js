@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.37';
-  window.MAPRANDO_CURRENT_DATE = '10/12/2026';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.38';
+  window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.38',
+      date: '14/12/2026',
+      builds: 'v288',
+      title: 'Correction du calage des arrêts sur le tracé GPX',
+      details: 'Réinitialisation automatique des jalons lors d\'un changement ou d\'une modification de trace GPX, et ré-aimantation stricte de tous les points d\'arrêt sur le tracé lors du déplacement ou du retour à l\'étape de calage.'
+    },
     {
       version: 'α3.37',
       date: '10/12/2026',
