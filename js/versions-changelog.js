@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.46';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.47';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.47',
+      date: '14/12/2026',
+      builds: 'v297',
+      title: 'Couche superposable « ⚡ Lignes Haute Tension » (IGN BD TOPO / RTE)',
+      details: 'Ajout d\'un calque activable pour mettre en évidence les lignes électriques haute tension (400 kV, 225 kV, 90 kV, 63 kV) via IGN BD TOPO / RTE (et OpenStreetMap en secours) avec un ruban bicolore tireté jaune/noir distinct de la symbologie TOP 25 et un badge de tension.'
+    },
     {
       version: 'α3.46',
       date: '14/12/2026',

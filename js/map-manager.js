@@ -360,6 +360,13 @@ class MapManager {
     this._dfciAbortController = null;
     this._dfciLastFetchKey = null;
 
+    // Surcouche Lignes Haute Tension (IGN BD TOPO + Overpass OSM)
+    this.powerLinesLayer = null;
+    this._powerCache = new Map();
+    this._powerFetchTimeout = null;
+    this._powerAbortController = null;
+    this._powerLastFetchKey = null;
+
     this.currentBaseLayer = 'igntop25';
 
     this._currentIgnAttribution = '&copy; IGN France - Carte TOPO 25 (SCAN 25® • <span id="ign-paper-date-badge" class="font-bold text-slate-700 hover:text-sky-600 cursor-pointer" onclick="window.MapManagerInstance && window.MapManagerInstance.togglePaperSheetBounds()" title="Feuille IGN : TOULON (087_088) • Édition papier : 2020 • Cliquer pour afficher/masquer les limites papier">Édition papier : 2020</span>)';
@@ -802,6 +809,9 @@ class MapManager {
     this.dfciLayer = L.layerGroup();
     this.dfciLayer.getAttribution = () => '&copy; OpenStreetMap / IGN BD TOPO (Citernes DFCI)';
 
+    this.powerLinesLayer = L.layerGroup();
+    this.powerLinesLayer.getAttribution = () => '&copy; IGN BD TOPO / RTE / OpenStreetMap (Haute Tension)';
+
     const overlayLayers = {
 
       "🌐 Carroyage UTM (Grille kilométrique)": this.utmGridLayer,
@@ -809,6 +819,8 @@ class MapManager {
       "📐 Cadastre (Parcelles IGN France)": this.cadastreLayer,
 
       "🚒 Citernes DFCI (N°)": this.dfciLayer,
+
+      "⚡ Lignes Haute Tension": this.powerLinesLayer,
 
       "🗺️ Limites feuille papier (TOP 25)": this.paperSheetLayer
 
@@ -853,6 +865,12 @@ class MapManager {
     if (localStorage.getItem('rf_show_dfci_cisterns') === 'true') {
       this.dfciLayer.addTo(this.map);
       this.scheduleDfciLayerUpdate(true);
+    }
+
+    // Activer la couche Lignes Haute Tension si précédemment mémorisée
+    if (localStorage.getItem('rf_show_power_lines') === 'true') {
+      this.powerLinesLayer.addTo(this.map);
+      this.schedulePowerLinesUpdate(true);
     }
 
 
@@ -1141,6 +1159,9 @@ class MapManager {
       if (this.map.hasLayer(this.dfciLayer)) {
         this.scheduleDfciLayerUpdate();
       }
+      if (this.map.hasLayer(this.powerLinesLayer)) {
+        this.schedulePowerLinesUpdate();
+      }
 
       this.updateMapHud();
 
@@ -1167,6 +1188,12 @@ class MapManager {
       if (this.map.hasLayer(this.dfciLayer)) {
         this.scheduleDfciLayerUpdate();
       }
+      if (this.map.hasLayer(this.powerLinesLayer)) {
+        this.schedulePowerLinesUpdate();
+      }
+      if (this.map.hasLayer(this.powerLinesLayer)) {
+        this.schedulePowerLinesUpdate();
+      }
 
     });
 
@@ -1190,6 +1217,9 @@ class MapManager {
 
       if (this.map.hasLayer(this.dfciLayer)) {
         this.scheduleDfciLayerUpdate();
+      }
+      if (this.map.hasLayer(this.powerLinesLayer)) {
+        this.schedulePowerLinesUpdate();
       }
 
       this.updateMapHud();
@@ -1252,6 +1282,12 @@ class MapManager {
         this.scheduleDfciLayerUpdate(true);
         this.syncAttribution();
 
+      } else if (e.layer === this.powerLinesLayer) {
+
+        localStorage.setItem('rf_show_power_lines', 'true');
+        this.schedulePowerLinesUpdate(true);
+        this.syncAttribution();
+
       }
 
     });
@@ -1293,6 +1329,15 @@ class MapManager {
           try { this._dfciAbortController.abort(); } catch (_) {}
         }
         this.dfciLayer.clearLayers();
+        this.syncAttribution();
+
+      } else if (e.layer === this.powerLinesLayer) {
+
+        localStorage.setItem('rf_show_power_lines', 'false');
+        if (this._powerAbortController) {
+          try { this._powerAbortController.abort(); } catch (_) {}
+        }
+        this.powerLinesLayer.clearLayers();
         this.syncAttribution();
 
       }
@@ -12864,6 +12909,197 @@ Cliquer pour recadrer toute la feuille">
       `);
 
       this.dfciLayer.addLayer(marker);
+    });
+  }
+
+  // =========================================================================
+  // COUCHE LIGNES HAUTE TENSION (IGN BD TOPO + OPENSTREETMAP, HORS TOP 25)
+  // =========================================================================
+
+  schedulePowerLinesUpdate(immediate = false) {
+    if (this._powerFetchTimeout) clearTimeout(this._powerFetchTimeout);
+    this._powerFetchTimeout = setTimeout(() => {
+      this.refreshPowerLinesLayer(immediate);
+    }, immediate ? 80 : 450);
+  }
+
+  async refreshPowerLinesLayer(force = false) {
+    if (!this.map || !this.powerLinesLayer || !this.map.hasLayer(this.powerLinesLayer)) return;
+    const zoom = this.map.getZoom();
+    if (zoom < 11) {
+      this.powerLinesLayer.clearLayers();
+      this._powerLastFetchKey = null;
+      if (force && window.App && typeof window.App.showToast === 'function') {
+        window.App.showToast('⚡ Zoomez (niveau 11+) pour afficher les lignes haute tension.', 'info');
+      }
+      return;
+    }
+
+    const bounds = this.map.getBounds().pad(0.15);
+    const s = Number(bounds.getSouth().toFixed(3));
+    const w = Number(bounds.getWest().toFixed(3));
+    const n = Number(bounds.getNorth().toFixed(3));
+    const e = Number(bounds.getEast().toFixed(3));
+    const cacheKey = `${s},${w},${n},${e}`;
+
+    if (!force && this._powerLastFetchKey === cacheKey) return;
+    if (this._powerCache.has(cacheKey)) {
+      this._powerLastFetchKey = cacheKey;
+      this._renderPowerLines(this._powerCache.get(cacheKey));
+      return;
+    }
+
+    if (this._powerAbortController) {
+      try { this._powerAbortController.abort(); } catch (_) {}
+    }
+    this._powerAbortController = new AbortController();
+    const signal = this._powerAbortController.signal;
+
+    try {
+      let lines = await this._fetchPowerLinesIgnWfs(s, w, n, e, signal);
+      if (signal.aborted || !this.map.hasLayer(this.powerLinesLayer)) return;
+
+      if (lines.length === 0) {
+        lines = await this._fetchPowerLinesOverpass(s, w, n, e, signal);
+        if (signal.aborted || !this.map.hasLayer(this.powerLinesLayer)) return;
+      }
+
+      this._powerCache.set(cacheKey, lines);
+      if (this._powerCache.size > 20) {
+        const firstKey = this._powerCache.keys().next().value;
+        this._powerCache.delete(firstKey);
+      }
+      this._powerLastFetchKey = cacheKey;
+      this._renderPowerLines(lines);
+
+      if (force && window.App && typeof window.App.showToast === 'function') {
+        window.App.showToast(
+          lines.length > 0
+            ? `⚡ ${lines.length} ligne(s) haute tension affichée(s) dans cette zone.`
+            : '⚡ Aucune ligne haute tension répertoriée dans cette zone.',
+          'info'
+        );
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      console.warn('Erreur chargement lignes haute tension:', err);
+    }
+  }
+
+  async _fetchPowerLinesIgnWfs(s, w, n, e, signal) {
+    try {
+      const url = `https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=BDTOPO_V3:ligne_electrique&outputFormat=application/json&srsName=EPSG:4326&count=200&bbox=${w},${s},${e},${n},EPSG:4326`;
+      const resp = await fetch(url, { signal });
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      const feats = Array.isArray(data?.features) ? data.features : [];
+      const out = [];
+      feats.forEach(f => {
+        const geom = f?.geometry;
+        if (!geom || !geom.coordinates) return;
+        const p = f.properties || {};
+        const voltage = String(p.voltage || '').trim() || 'Haute Tension';
+        const operator = String(p.gestionnaire || '').trim();
+        const source = String(p.sources || 'IGN BD TOPO').trim();
+        const pushCoords = (coords) => {
+          const latlngs = coords.map(c => [Number(c[1]), Number(c[0])]).filter(pt => Number.isFinite(pt[0]) && Number.isFinite(pt[1]));
+          if (latlngs.length >= 2) out.push({ latlngs, voltage, operator, source });
+        };
+        if (geom.type === 'LineString') pushCoords(geom.coordinates);
+        else if (geom.type === 'MultiLineString') geom.coordinates.forEach(pushCoords);
+      });
+      return out;
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      return [];
+    }
+  }
+
+  async _fetchPowerLinesOverpass(s, w, n, e, signal) {
+    const query = `[out:json][timeout:18];(way["power"="line"](${s},${w},{n},${e}););out geom;`.replace('{n}', n);
+    const mirrors = [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter'
+    ];
+    for (const url of mirrors) {
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: 'data=' + encodeURIComponent(query),
+          signal
+        });
+        if (!resp.ok) continue;
+        const json = await resp.json();
+        const ways = Array.isArray(json?.elements) ? json.elements : [];
+        return ways.map(wEl => {
+          const geom = Array.isArray(wEl.geometry) ? wEl.geometry : [];
+          const latlngs = geom.map(pt => [Number(pt.lat), Number(pt.lon)]).filter(pt => Number.isFinite(pt[0]) && Number.isFinite(pt[1]));
+          if (latlngs.length < 2) return null;
+          const t = wEl.tags || {};
+          const rawV = String(t.voltage || '').trim();
+          const voltage = rawV ? (/^\d+$/.test(rawV) ? `${Math.round(Number(rawV) / 1000)} kV` : rawV) : 'Haute Tension';
+          return { latlngs, voltage, operator: String(t.operator || '').trim(), source: 'OpenStreetMap' };
+        }).filter(Boolean);
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw err;
+      }
+    }
+    return [];
+  }
+
+  _renderPowerLines(lines) {
+    if (!this.powerLinesLayer) return;
+    this.powerLinesLayer.clearLayers();
+    const esc = (str) => String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    (lines || []).forEach(line => {
+      // Symbologie spécifique hors TOP 25 : ruban fin bicolore noir + tirets jaune électrique
+      const baseLine = L.polyline(line.latlngs, {
+        color: '#0f172a',
+        weight: 4.5,
+        opacity: 0.9,
+        dashArray: '10, 10',
+        lineCap: 'butt',
+        interactive: true
+      });
+      const yellowDash = L.polyline(line.latlngs, {
+        color: '#facc15',
+        weight: 2.5,
+        opacity: 0.98,
+        dashArray: '10, 10',
+        dashOffset: '10',
+        lineCap: 'butt',
+        interactive: true
+      });
+
+      const popupHtml = `
+        <div style="font-family:sans-serif; min-width:165px; padding:3px;">
+          <div style="font-weight:900; color:#b45309; font-size:13px; margin-bottom:2px;">⚡ Ligne ${esc(line.voltage)}</div>
+          ${line.operator ? `<div style="font-size:11px; color:#334155; font-weight:600; margin-bottom:2px;">${esc(line.operator)}</div>` : ''}
+          <div style="font-size:10px; color:#64748b;">Source : ${esc(line.source)}</div>
+        </div>
+      `;
+      baseLine.bindPopup(popupHtml);
+      yellowDash.bindPopup(popupHtml);
+      this.powerLinesLayer.addLayer(baseLine);
+      this.powerLinesLayer.addLayer(yellowDash);
+
+      // Badge tension au milieu du tracé visible
+      const midPt = line.latlngs[Math.floor(line.latlngs.length / 2)];
+      if (midPt) {
+        const badge = L.marker(midPt, {
+          interactive: true,
+          icon: L.divIcon({
+            className: 'power-line-badge',
+            html: `<div style="transform:translate(-50%,-50%); white-space:nowrap; background:rgba(255,255,255,0.78); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#0f172a; font-size:10px; font-weight:900; padding:1px 6px; border-radius:5px; border:1.5px solid #0f172a; box-shadow:0 2px 5px rgba(0,0,0,0.28); display:inline-flex; align-items:center; gap:3px;"><span style="color:#eab308; text-shadow:0 0 1px #0f172a;">⚡</span><span>${esc(line.voltage)}</span></div>`,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0]
+          })
+        });
+        badge.bindPopup(popupHtml);
+        this.powerLinesLayer.addLayer(badge);
+      }
     });
   }
 }
