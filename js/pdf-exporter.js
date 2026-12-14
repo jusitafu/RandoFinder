@@ -3514,8 +3514,8 @@ static async exportFichePDF(hike, options = {}) {
         const pos = PDFExporter._chooseBestWaypointLabelBox(pix.x, pix.y, boxW, boxH, wptRad, imgWidth, imgHeight, trackPolylinesPx, placedWptBoxes);
         const boxX = pos.x;
         const boxY = pos.y;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+        ctx.strokeStyle = 'rgba(217, 119, 6, 0.90)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         if (ctx.roundRect) {
@@ -3525,9 +3525,11 @@ static async exportFichePDF(hike, options = {}) {
         }
         ctx.fill();
         ctx.stroke();
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
-        ctx.shadowBlur = 2;
-        ctx.fillStyle = '#ffffff';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)';
+        ctx.lineWidth = 2.6;
+        ctx.strokeText(wName, boxX + 6, boxY + boxH / 2 + 0.5);
+        ctx.fillStyle = '#0f172a';
         ctx.fillText(wName, boxX + 6, boxY + boxH / 2 + 0.5);
         ctx.restore();
       });

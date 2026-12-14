@@ -1547,9 +1547,9 @@ class GpxCreatorEditor {
                     <div style="background:${assignedColor}; color:white; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; border:2px solid white; box-shadow:0 3px 8px rgba(0,0,0,0.45);">
                       📍
                     </div>
-                    <div class="standalone-wpt-label wp-poi-badge" style="position:absolute; ${labelPosCss} white-space:nowrap; background:rgba(15,23,42,0.58); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#f8fafc; font-size:11px; font-weight:800; padding:2px 7px; border-radius:6px; border:1px solid ${assignedColor}; box-shadow:0 2px 6px rgba(0,0,0,0.35); text-shadow:0 1px 2px rgba(0,0,0,0.85); pointer-events:none; max-width:240px; overflow:hidden; text-overflow:ellipsis;">
+                    <div class="standalone-wpt-label wp-poi-badge" style="position:absolute; ${labelPosCss} white-space:nowrap; background:rgba(255,255,255,0.58); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#0f172a; font-size:11px; font-weight:800; padding:2px 7px; border-radius:6px; border:1.5px solid ${assignedColor}; box-shadow:0 2px 6px rgba(0,0,0,0.22); text-shadow:0 0 3px rgba(255,255,255,0.95); pointer-events:none; max-width:240px; overflow:hidden; text-overflow:ellipsis;">
                       <span class="wpt-badge-name">${wptName}</span>
-                      <span class="wpt-badge-coords text-[9.5px] text-emerald-300 font-mono font-bold block mt-0.5" style="${this.mapManager?.showWaypointCoords ? 'display:block;' : 'display:none;'}">
+                      <span class="wpt-badge-coords text-[9.5px] text-emerald-800 font-mono font-bold block mt-0.5" style="${this.mapManager?.showWaypointCoords ? 'display:block;' : 'display:none;'}">
                         📍 ${coordsText}
                       </span>
                     </div>
@@ -3402,9 +3402,9 @@ class GpxCreatorEditor {
             <div style="background:#10b981; color:white; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; border:2.5px solid white; box-shadow:0 3px 8px rgba(0,0,0,0.5);" title="Point d'arrêt / Waypoint : ${wptName}">
               📍
             </div>
-            <div class="edit-wpt-label" style="position:absolute; ${labelPosCss} white-space:nowrap; background:rgba(15,23,42,0.58); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#f8fafc; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; border:1px solid #10b981; box-shadow:0 2px 8px rgba(0,0,0,0.4); text-shadow:0 1px 2px rgba(0,0,0,0.85); max-width:240px; overflow:hidden; text-overflow:ellipsis; display:${isBadgeVisible ? 'block' : 'none'};">
+            <div class="edit-wpt-label" style="position:absolute; ${labelPosCss} white-space:nowrap; background:rgba(255,255,255,0.58); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); color:#0f172a; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; border:1.5px solid #10b981; box-shadow:0 2px 8px rgba(0,0,0,0.22); text-shadow:0 0 3px rgba(255,255,255,0.95); max-width:240px; overflow:hidden; text-overflow:ellipsis; display:${isBadgeVisible ? 'block' : 'none'};">
               <span class="wpt-badge-name" style="display:${isNamesVisible ? 'block' : 'none'};">${wptName}</span>
-              <span class="wpt-badge-coords text-[9.5px] text-emerald-300 font-mono font-bold mt-0.5" style="display:${isCoordsVisible ? 'block' : 'none'};">
+              <span class="wpt-badge-coords text-[9.5px] text-emerald-800 font-mono font-bold mt-0.5" style="display:${isCoordsVisible ? 'block' : 'none'};">
                 📍 ${coordsText}
               </span>
             </div>

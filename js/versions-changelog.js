@@ -3,10 +3,17 @@
  * JLDApps 2026 — Mis à jour systématiquement à chaque modification.
  */
 (function () {
-  window.MAPRANDO_CURRENT_VERSION = 'α3.40';
+  window.MAPRANDO_CURRENT_VERSION = 'α3.41';
   window.MAPRANDO_CURRENT_DATE = '14/12/2026';
 
   window.MAPRANDO_VERSION_HISTORY = [
+    {
+      version: 'α3.41',
+      date: '14/12/2026',
+      builds: 'v291',
+      title: 'Boîtes Waypoints blanc givré translucide haute lisibilité',
+      details: 'Passage des étiquettes Waypoints (carte interactive et export PDF) en fond blanc givré translucide (58 %) avec texte foncé et halo blanc, laissant transparaître les courbes de niveau tout en offrant une lisibilité maximale.'
+    },
     {
       version: 'α3.40',
       date: '14/12/2026',
